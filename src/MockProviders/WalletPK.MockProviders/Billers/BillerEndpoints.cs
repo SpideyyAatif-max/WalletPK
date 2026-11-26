@@ -45,7 +45,7 @@ public static class BillerEndpoints
                 return Task.FromResult(UnknownBiller(code));
             }
 
-            return faults.RunAsync(context, [Providers.Biller(biller.Code)], async () =>
+            return faults.RunAsync(context, [Providers.Biller(biller.Code)], kind: FaultOperations.Lookup, operation: async () =>
             {
                 if (Validate(biller, consumerNumber) is { } invalid)
                 {
@@ -72,7 +72,7 @@ public static class BillerEndpoints
                 return Task.FromResult(MockErrors.Invalid("biller.invalid_payment_id", "paymentId is required (at most 64 characters).").ToProblem());
             }
 
-            return faults.RunAsync(context, [Providers.Biller(biller.Code)], async () =>
+            return faults.RunAsync(context, [Providers.Biller(biller.Code)], kind: FaultOperations.Pay, operation: async () =>
             {
                 var provider = Providers.Biller(biller.Code);
                 var hash = Operation.HashOf(new { biller = biller.Code, request });
@@ -141,7 +141,7 @@ public static class BillerEndpoints
                 return Task.FromResult(UnknownBiller(code));
             }
 
-            return faults.RunAsync(context, [Providers.Biller(biller.Code)], async () =>
+            return faults.RunAsync(context, [Providers.Biller(biller.Code)], kind: FaultOperations.Status, operation: async () =>
                 await store.GetAsync(Providers.Biller(biller.Code), paymentId, context.RequestAborted) is { } payment
                     ? Results.Ok(View(payment))
                     : Error.NotFound("biller.payment_not_found", "The biller never received a payment with this ID.").ToProblem());

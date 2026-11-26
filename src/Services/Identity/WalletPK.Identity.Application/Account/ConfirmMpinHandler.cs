@@ -50,7 +50,7 @@ public sealed class ConfirmMpinHandler(
             return allowed.Error;
         }
 
-        if (string.IsNullOrEmpty(mpin) || !mpinHasher.Verify(mpin, user.MpinHash))
+        if (string.IsNullOrEmpty(mpin) || !await mpinHasher.VerifyAsync(mpin, user.MpinHash, cancellationToken))
         {
             var lockedNow = user.RecordFailedMpin(now, options.MaxFailedMpinAttempts, options.LockoutDuration);
 

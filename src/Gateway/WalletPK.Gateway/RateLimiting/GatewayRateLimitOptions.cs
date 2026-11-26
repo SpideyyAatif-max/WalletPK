@@ -25,4 +25,11 @@ public sealed class GatewayRateLimitOptions
     public int AuthPermitLimit { get; set; } = 10;
 
     public int AuthWindowSeconds { get; set; } = 60;
+
+    /// <summary>
+    /// Shared with the simulator (M13). A request carrying it in X-Simulation-Key is limited per simulated phone
+    /// (X-Simulated-Client) instead of per IP, so thousands of virtual users from one machine are limited as
+    /// thousands of phones, with the same per-phone limits. Empty (the default): the headers are ignored.
+    /// </summary>
+    public string SimulationKey { get; set; } = "";
 }

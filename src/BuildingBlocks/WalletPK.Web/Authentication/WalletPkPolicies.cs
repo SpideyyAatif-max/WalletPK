@@ -24,7 +24,10 @@ public static class WalletPkPolicies
 
     public static IReadOnlyList<string> FinanceRoles { get; } = ["finance", "admin"];
 
-    /// <summary>Adds <see cref="Authenticated"/>, <see cref="Operations"/>, <see cref="Compliance"/> and <see cref="Finance"/>.</summary>
+    /// <summary>Admins only: driving the simulator and its chaos controls (M13).</summary>
+    public const string Admin = "admin";
+
+    /// <summary>Adds <see cref="Authenticated"/>, <see cref="Operations"/>, <see cref="Compliance"/>, <see cref="Finance"/> and <see cref="Admin"/>.</summary>
     public static AuthorizationBuilder AddWalletPkPolicies(this AuthorizationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -38,6 +41,9 @@ public static class WalletPkPolicies
                 .RequireClaim(WalletPkClaimTypes.Role, ComplianceRoles))
             .AddPolicy(Finance, policy => policy
                 .RequireAuthenticatedUser()
-                .RequireClaim(WalletPkClaimTypes.Role, FinanceRoles));
+                .RequireClaim(WalletPkClaimTypes.Role, FinanceRoles))
+            .AddPolicy(Admin, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireClaim(WalletPkClaimTypes.Role, "admin"));
     }
 }

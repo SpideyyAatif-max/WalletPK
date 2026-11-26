@@ -18,4 +18,14 @@ public sealed class MpinHashingOptions
     public int Iterations { get; set; } = 2;
 
     public int Parallelism { get; set; } = 1;
+
+    /// <summary>
+    /// How many hashes may run at once; 0 means one per CPU core. Each hash holds
+    /// <see cref="MemoryKiB"/> of memory and a core for its whole run, so a burst of logins or
+    /// payment confirmations without a limit makes every one of them slow (found by the M13
+    /// simulator: 100 concurrent confirmations on 2 cores took 8 s each). Excess requests queue.
+    /// </summary>
+    public int MaxConcurrentHashes { get; set; }
+
+    internal int EffectiveConcurrency => MaxConcurrentHashes > 0 ? MaxConcurrentHashes : Environment.ProcessorCount;
 }

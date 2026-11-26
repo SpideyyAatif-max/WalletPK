@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>WalletPK.Simulation.Api</RootNamespace>
+    <Description>WalletPK Simulation and Chaos service: virtual users with behaviour profiles drive the real gateway at a controlled rate, faults are injected into the providers and the platform's own containers, and scenarios S1–S8 run with pass/fail reports.</Description>
+    <UserSecretsId>walletpk-simulation</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WalletPK.Simulation.Infrastructure\WalletPK.Simulation.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\WalletPK.Web\WalletPK.Web.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\WalletPK.Observability\WalletPK.Observability.csproj" />
+  </ItemGroup>
+</Project>

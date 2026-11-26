@@ -25,6 +25,7 @@ export const services = {
   fraud: 5107,
   notifications: 5108,
   reconciliation: 5109,
+  simulation: 5110,
 };
 
 const header = (service) =>

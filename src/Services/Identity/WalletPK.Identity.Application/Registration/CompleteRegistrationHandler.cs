@@ -44,7 +44,7 @@ public sealed class CompleteRegistrationHandler(
             return RegistrationErrors.AlreadyRegistered;
         }
 
-        var user = User.Register(phone, mpinHasher.Hash(command.Mpin!), timeProvider.GetUtcNow());
+        var user = User.Register(phone, await mpinHasher.HashAsync(command.Mpin!, cancellationToken), timeProvider.GetUtcNow());
         users.Add(user);
 
         try

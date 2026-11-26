@@ -195,13 +195,13 @@ internal sealed class FakeMpinHasher : IMpinHasher
 {
     public int HashCalls { get; private set; }
 
-    public string Hash(string mpin)
+    public Task<string> HashAsync(string mpin, CancellationToken cancellationToken = default)
     {
         HashCalls++;
-        return "hashed:" + mpin;
+        return Task.FromResult("hashed:" + mpin);
     }
 
-    public bool Verify(string mpin, string hash) => hash == "hashed:" + mpin;
+    public Task<bool> VerifyAsync(string mpin, string hash, CancellationToken cancellationToken = default) => Task.FromResult(hash == "hashed:" + mpin);
 }
 
 internal sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

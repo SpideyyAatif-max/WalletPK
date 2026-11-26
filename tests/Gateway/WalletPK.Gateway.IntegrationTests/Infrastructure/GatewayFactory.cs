@@ -145,3 +145,16 @@ public sealed class RateLimitedGatewayFactory : GatewayFactory
         ["RateLimiting:AuthWindowSeconds"] = "60",
     };
 }
+
+/// <summary>A tiny login limit and a simulation key: simulated phones are limited one by one (M13).</summary>
+public sealed class SimulatedClientsGatewayFactory : GatewayFactory
+{
+    public const string SimulationKey = "test-simulation-key-0123456789";
+
+    protected override IDictionary<string, string?> ExtraSettings => new Dictionary<string, string?>
+    {
+        ["RateLimiting:AuthPermitLimit"] = "3",
+        ["RateLimiting:AuthWindowSeconds"] = "60",
+        ["RateLimiting:SimulationKey"] = SimulationKey,
+    };
+}

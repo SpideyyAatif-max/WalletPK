@@ -30,6 +30,7 @@ app.UseAuthorization();
 await app.MigrateDatabaseIfConfiguredAsync();
 
 app.MapFraudEndpoints();
+app.MapDevToolsEndpoints();
 
 // Internal service-to-service API (HTTP/2 only; the gateway never routes here).
 app.MapGrpcService<RiskGrpcService>();

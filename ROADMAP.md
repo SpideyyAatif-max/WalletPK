@@ -297,13 +297,13 @@ Each service uses Clean Architecture: Domain, Application, Infrastructure, Api.
 - [x] M12.7 Business and suspicious-activity reports (business figures per day as JSON or CSV; alerts of a period as CSV and a case written up for filing, each export audited)
 
 ### M13 — Simulation & Chaos Engine (weeks 12–13)
-- [ ] M13.1 Virtual user engine through the real gateway
-- [ ] M13.2 Behaviour profiles (student, salaried, merchant, agent, fraudster)
-- [ ] M13.3 Traffic controller (TPS, ramp, pause)
-- [ ] M13.4 Chaos controller (provider faults, stop containers)
-- [ ] M13.5 Scenario presets S1–S8 with assertions
-- [ ] M13.6 Run reports
-- [ ] M13.7 k6 scripts
+- [x] M13.1 Virtual user engine through the real gateway
+- [x] M13.2 Behaviour profiles (student, salaried, merchant, agent, fraudster)
+- [x] M13.3 Traffic controller (TPS, ramp, pause)
+- [x] M13.4 Chaos controller (provider faults, stop containers)
+- [x] M13.5 Scenario presets S1–S8 with assertions
+- [x] M13.6 Run reports
+- [x] M13.7 k6 scripts
 
 ### M14 — Frontend Portals (built alongside the backend)
 **M14.A Shared**

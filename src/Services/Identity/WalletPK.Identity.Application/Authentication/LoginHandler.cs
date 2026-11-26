@@ -52,7 +52,7 @@ public sealed class LoginHandler(
         if (user is null)
         {
             // Spend the same time as a real check, so response timing does not reveal which numbers have accounts.
-            _ = mpinHasher.Hash(command.Mpin);
+            _ = await mpinHasher.HashAsync(command.Mpin, cancellationToken);
             return AuthErrors.InvalidCredentials;
         }
 
@@ -62,7 +62,7 @@ public sealed class LoginHandler(
             return allowed.Error;
         }
 
-        if (!mpinHasher.Verify(command.Mpin, user.MpinHash))
+        if (!await mpinHasher.VerifyAsync(command.Mpin, user.MpinHash, cancellationToken))
         {
             return await RejectWrongMpinAsync(user, now, cancellationToken);
         }

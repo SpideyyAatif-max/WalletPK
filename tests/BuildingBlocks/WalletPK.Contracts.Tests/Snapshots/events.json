@@ -817,6 +817,30 @@
     "topic": "payments.events",
     "version": 1
   },
+  "simulation.metrics": {
+    "clrType": "WalletPK.Contracts.Simulation.SimulationMetrics",
+    "fields": {
+      "achievedTps": "number",
+      "at": "date-time",
+      "declined": "integer",
+      "eventId": "uuid",
+      "failed": "integer",
+      "inFlight": "integer",
+      "occurredAt": "date-time",
+      "p95Ms": "number",
+      "progress": "integer",
+      "runId": "uuid?",
+      "scenario": "string",
+      "stage": "string?",
+      "state": "string",
+      "succeeded": "integer",
+      "targetTps": "number",
+      "users": "integer"
+    },
+    "name": "simulation.metrics",
+    "topic": "sim.metrics",
+    "version": 1
+  },
   "topup.merchant_payment_changed": {
     "clrType": "WalletPK.Contracts.TopupMerchant.MerchantPaymentChanged",
     "fields": {

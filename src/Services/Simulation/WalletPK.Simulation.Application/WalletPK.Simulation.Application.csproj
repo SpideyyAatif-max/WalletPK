@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>WalletPK.Simulation.Application</RootNamespace>
+    <Description>Simulation use cases: the virtual user pool, the traffic engine, the chaos controller and the scenario runner (S1–S8), written against ports.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WalletPK.Simulation.Domain\WalletPK.Simulation.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\WalletPK.Common\WalletPK.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WalletPK.Simulation.UnitTests" />
+    <InternalsVisibleTo Include="WalletPK.Simulation.IntegrationTests" />
+  </ItemGroup>
+</Project>

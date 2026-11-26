@@ -52,7 +52,7 @@ public static class TelcoEndpoints
                 return Task.FromResult(MockErrors.Invalid("telco.invalid_topup_id", "topUpId is required (at most 64 characters).").ToProblem());
             }
 
-            return faults.RunAsync(context, [Providers.Telco(telco.Code)], async () =>
+            return faults.RunAsync(context, [Providers.Telco(telco.Code)], kind: FaultOperations.Pay, operation: async () =>
             {
                 var provider = Providers.Telco(telco.Code);
                 var hash = Operation.HashOf(new { telco = telco.Code, request });
@@ -129,7 +129,7 @@ public static class TelcoEndpoints
                 return Task.FromResult(UnknownTelco(code));
             }
 
-            return faults.RunAsync(context, [Providers.Telco(telco.Code)], async () =>
+            return faults.RunAsync(context, [Providers.Telco(telco.Code)], kind: FaultOperations.Status, operation: async () =>
                 await store.GetAsync(Providers.Telco(telco.Code), topUpId, context.RequestAborted) is { } topUp
                     ? Results.Ok(View(topUp))
                     : Error.NotFound("telco.topup_not_found", "The network never received a top-up with this ID.").ToProblem());

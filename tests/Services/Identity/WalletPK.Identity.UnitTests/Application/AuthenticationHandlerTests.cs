@@ -37,7 +37,7 @@ public class AuthenticationHandlerTests
     {
         _otp = new OtpService(_otpStore, _sms, new OtpOptions { Pepper = "unit-test-pepper-that-is-at-least-32-chars" });
         _sessions = new SessionIssuer(_accessTokens, _refreshTokens, _options);
-        _user = User.Register(PhoneNumber.Create(Phone).Value, _hasher.Hash(Mpin), _clock.Now);
+        _user = User.Register(PhoneNumber.Create(Phone).Value, "hashed:" + Mpin, _clock.Now);
         _users.Saved.Add(_user);
     }
 

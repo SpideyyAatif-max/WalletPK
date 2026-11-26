@@ -1044,6 +1044,39 @@
           }
         }
       }
+    },
+    "/api/fraud/dev/accounts/{userId}/registered-at": {
+      "put": {
+        "tags": [
+          "Development only"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevRegisteredAtRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1354,6 +1387,21 @@
                 "$ref": "#/components/schemas/JsonElement"
               }
             ]
+          }
+        }
+      },
+      "DevRegisteredAtRequest": {
+        "required": [
+          "registeredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "registeredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -1823,6 +1871,9 @@
   "tags": [
     {
       "name": "Fraud & compliance"
+    },
+    {
+      "name": "Development only"
     }
   ]
 }

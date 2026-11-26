@@ -350,7 +350,9 @@ Without it, `POST /api/payments/p2p-transfers`, `POST /api/payments/bank-transfe
 `POST /api/wallets/transfers` answer 403 `auth.mpin_confirmation_required`. A refusal is not stored against the
 Idempotency-Key, so the same payment can be sent again once confirmed. Wrong MPINs count towards the same
 lockout as at login (5 in a row: 30 minutes). Set `MpinConfirmation__Required=false` to turn it off, for
-example for load tests. The web app asks for the MPIN on the confirmation screen.
+example for load tests. Each MPIN check is an Argon2id hash (19 MB, a core for its whole run); at most one runs per
+core at a time (`MpinHashing__MaxConcurrentHashes`), so a burst of payments queues instead of slowing every
+hash down. The web app asks for the MPIN on the confirmation screen.
 
 ## Operations APIs
 
@@ -403,6 +405,51 @@ Customers download a month's statement as a PDF (`GET /api/wallets/me/statements
 QuestPDF under its Community license) from the history page. In the operations portal, `/ops/recon`,
 `/ops/reports` and `/ops/audit` show the same.
 
+## Simulation and Chaos
+
+The Simulation service (port 5110, `/api/simulation/*`) drives WalletPK with virtual users and breaks things on
+purpose, to show the platform copes (M13). Staff can watch; only `admin` can drive. Everything goes through the
+gateway as a phone would: each virtual user signs up (OTP from the development SMS inbox, MPIN, new device,
+CNIC check), keeps its own session, confirms each payment with its MPIN and sends an Idempotency-Key. The
+simulator and the gateway share a key (`RateLimiting:SimulationKey`, `Simulation:Gateway:SimulationKey`), so
+the gateway rate-limits each virtual user as its own phone instead of the simulator's one IP. The platform
+must run in Development.
+
+- **Users** (`POST /users {count, mix}`): grow the pool in the background. Profiles: *student* (small P2P
+  transfers, top-ups), *salaried* (bills, bank transfers), *shopkeeper* (registers as a merchant and takes QR
+  payments), *agent* (registers, is approved, cashes customers in from its float) and *fraudster* (pays
+  strangers). The default mix is 35/45/12/8/0.
+- **Traffic** (`POST /traffic/start {targetTps, rampSeconds, durationSeconds, mix, profiles}`, `PUT /traffic`
+  to change it, `/pause`, `/resume`, `/stop`): an open-model load (actions are released on schedule whatever the
+  platform's latency) with a ramp from the current rate. A user whose wallet runs dry gets its salary again, and
+  a frozen user leaves the traffic. `GET /traffic` gives live figures: rate, in flight, and per action count,
+  outcomes, p50/p95/p99.
+- **Chaos** (`PUT /chaos/providers/{provider}` with latency, jitter, error, timeout, accept-but-timeout and
+  outage settings, optionally for some kinds of call only; `POST /chaos/containers/{name}/stop|start`;
+  `DELETE /chaos` puts everything back). Only containers on `Simulation:Docker:Allowed` can be stopped (Kafka,
+  Redis and the mock providers in `docker compose`, which mounts the Docker socket into the simulator).
+- **Scenarios** (`GET /scenarios`, `POST /scenarios/{id}/run {parameters}`): each sets its scene, runs, checks
+  what should be true and ends with the Ledger's invariant checks. Faults, stopped containers and paused rules
+  are put back however the run ends (also on `POST /runs/{id}/cancel`).
+
+| | Scenario | Checks |
+| --- | --- | --- |
+| S1 | Salary day: the pool grows, salaries land, traffic ramps up | transfer requests answered within the p95 target, error rate ≤ 1 %, rate reached (end-to-end times in the report) |
+| S2 | K-Electric's payment API times out | every payment given up in time, refunded within 3 s of the final failure, customer told |
+| S3 | Double-tap on slow 3G: one transfer sent several times with one key | one transfer, one debit |
+| S4 | Race on the last Rs. 1,000: 50 transfers at once from one wallet | exactly as many as the balance covers, never below zero (the fraud velocity rule is paused for the run) |
+| S5 | HBL down for 45 s | transfers queue and all complete afterwards, each settled once |
+| S6 | SIM-swap ring: new phones drain accounts into mules | victims and mules frozen, alerts within 2 s |
+| S7 | Kafka stopped for a minute while money moves | nothing lost, every transfer completes, everyone told |
+| S8 | End-of-day reconciliation with planted mismatches | every break found and classified as in the answer key |
+
+Every run is kept with its report (`GET /runs`, `/runs/{id}`): parameters, stages, checks, chaos events, the
+per-action figures and a per-second timeline. While something runs, the figures are published every second on
+`sim.metrics` (for the Control Center) and as `walletpk.sim.*` metrics (the *Simulation* row in Grafana).
+
+The [k6 scripts](load/README.md) check the performance targets (reads p95 < 10 ms, P2P end to end p95 < 150 ms,
+500 TPS for 10 minutes) from outside, through the gateway.
+
 ## Observability
 
 - **Traces:** one trace follows a payment from the gateway through every service, across Kafka (each event
@@ -412,7 +459,7 @@ QuestPDF under its Community license) from the history page. In the operations p
   states, timers and transitions, Ledger postings, fraud decisions, provider calls and circuit breakers.
 - **Dashboards:** Grafana (http://localhost:3001, admin / walletpk_dev) loads three from `ops/grafana/dashboards`:
   *Operations overview* (transactions per second, success rate, p95 latency per service, active Sagas by state,
-  fraud decisions, Ledger health, open reconciliation breaks), *Sagas* and *Providers*.
+  fraud decisions, Ledger health, open reconciliation breaks, the simulator's traffic), *Sagas* and *Providers*.
 - **API documents:** every service serves its OpenAPI document at `/openapi/v1.json` (for example
   http://localhost:5103/openapi/v1.json), with response and error schemas and the bearer token.
 

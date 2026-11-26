@@ -774,6 +774,45 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/fraud/dev/accounts/{userId}/registered-at": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DevRegisteredAtRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fraud/features": {
         parameters: {
             query?: never;
@@ -1150,6 +1189,10 @@ export type components = {
             description: null | string;
             id: null | string;
             name: null | string;
+        };
+        DevRegisteredAtRequest: {
+            /** Format: date-time */
+            registeredAt: null | string;
         };
         FraudAlert: {
             action: string;

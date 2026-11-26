@@ -49,6 +49,25 @@ public sealed class FaultInjectionTests(MockProvidersFactory factory) : IAsyncLi
     }
 
     [Fact]
+    public async Task Faults_can_be_limited_to_some_operations()
+    {
+        using var client = factory.Client();
+        var consumer = TestAccounts.Consumer();
+        await factory.SetFaultsAsync("biller:KE", new { errorRate = 1, operations = new[] { "pay" } });
+        var paymentId = NewId();
+
+        // Bill lookups and status queries still answer: only payments fail (scenario S2).
+        var amount = await PayableAsync(client, consumer);
+        using var response = await client.PostJsonAsync("/billers/KE/payments", Payment(paymentId, consumer, amount));
+        response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        await client.GetJsonAsync($"/billers/KE/payments/{paymentId}", HttpStatusCode.NotFound);
+
+        using var admin = factory.Admin();
+        using var invalid = await admin.PutAsJsonAsync(new Uri("/admin/faults/biller:KE", UriKind.Relative), new { errorRate = 1, operations = new[] { "refund" } }, Cancel);
+        invalid.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task A_timeout_hangs_then_returns_504_and_nothing_happens()
     {
         using var client = factory.Client();

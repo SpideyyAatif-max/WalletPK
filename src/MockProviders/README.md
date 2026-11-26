@@ -123,6 +123,7 @@ Providers: `raast`, `bank:HBL|MEEZAN|UBL|MCB`, `biller:KE|LESCO|SNGPL|PTCL`, `te
 | `acceptButTimeoutRate` (0–1) | **The work is done** (the bill is paid), but the call hangs and the connection is dropped. Only the status query or the settlement file tells. |
 | `outage` | Fully down: `outageMode` `Unavailable` (503 at once) or `ConnectionReset` (connection dropped) |
 | `durationSeconds` | Faults lift by themselves after this long |
+| `operations` | Only these kinds of call are faulted: `lookup` (bill and title lookups), `pay` (payments, transfers, top-ups), `status` (status queries), `other`. Empty: every call. `{"timeoutRate": 1, "operations": ["pay"]}` times payments out while status queries still answer (scenario S2) |
 
 A Raast call involves `raast` and the beneficiary bank (`bank:…`). While a bank is in an outage, new
 transfers to it get 503 and transfers it already accepted stay Pending until it is back (then they

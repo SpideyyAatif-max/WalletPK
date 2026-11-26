@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -102,8 +104,24 @@ public static class GatewayRateLimitingExtensions
     private static bool IsExempt(HttpContext context) =>
         context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase);
 
-    private static string ClientIp(HttpContext context) =>
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    public const string SimulationKeyHeader = "X-Simulation-Key";
+    public const string SimulatedClientHeader = "X-Simulated-Client";
+
+    /// <summary>The caller's IP, or the simulated phone when the simulator sends the shared key.</summary>
+    private static string ClientIp(HttpContext context)
+    {
+        var key = Limits(context).SimulationKey;
+        if (key.Length > 0
+            && context.Request.Headers.TryGetValue(SimulationKeyHeader, out var given)
+            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given.ToString()), Encoding.UTF8.GetBytes(key))
+            && context.Request.Headers.TryGetValue(SimulatedClientHeader, out var client)
+            && client.ToString() is { Length: > 0 and <= 64 } simulated)
+        {
+            return "sim:" + simulated;
+        }
+
+        return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    }
 
     private static GatewayRateLimitOptions Limits(HttpContext context) =>
         context.RequestServices.GetRequiredService<IOptions<GatewayRateLimitOptions>>().Value;

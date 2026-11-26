@@ -55,7 +55,7 @@ public static class RaastEndpoints
         var group = endpoints.MapGroup("/raast/v1").WithTags("Raast").RequireClientKey();
 
         group.MapGet("/aliases/{mobile}", (string mobile, HttpContext context, FaultInjector faults) =>
-            faults.RunAsync(context, [Providers.Raast], () =>
+            faults.RunAsync(context, [Providers.Raast], kind: FaultOperations.Lookup, operation: () =>
             {
                 if (Mobile.ToE164(mobile) is not { } e164)
                 {
@@ -79,7 +79,7 @@ public static class RaastEndpoints
                 return Task.FromResult(UnknownBank());
             }
 
-            return faults.RunAsync(context, [Providers.Raast, Providers.Bank(account.Bank.Code)], () =>
+            return faults.RunAsync(context, [Providers.Raast, Providers.Bank(account.Bank.Code)], kind: FaultOperations.Lookup, operation: () =>
                 Task.FromResult(Results.Ok(new { iban = account.Iban, bank = account.Bank.Code, bankName = account.Bank.Name, title = account.Title, status = account.Status })));
         });
 
@@ -122,7 +122,7 @@ public static class RaastEndpoints
                 return Task.FromResult(InvalidIban());
             }
 
-            return faults.RunAsync(context, [Providers.Raast, Providers.Bank(beneficiary.Bank.Code)], async () =>
+            return faults.RunAsync(context, [Providers.Raast, Providers.Bank(beneficiary.Bank.Code)], kind: FaultOperations.Pay, operation: async () =>
             {
                 var now = clock.GetUtcNow();
                 var settleIn = Deterministic.Between(options.Raast.SettleDelayMinMilliseconds, options.Raast.SettleDelayMaxMilliseconds, "settle", transferId);
@@ -154,7 +154,7 @@ public static class RaastEndpoints
         });
 
         group.MapGet("/transfers/{transferId}", (string transferId, HttpContext context, FaultInjector faults, OperationStore store) =>
-            faults.RunAsync(context, [Providers.Raast], async () =>
+            faults.RunAsync(context, [Providers.Raast], kind: FaultOperations.Status, operation: async () =>
                 await store.GetAsync(Providers.Raast, transferId, context.RequestAborted) is { } transfer
                     ? Results.Ok(View(transfer))
                     : Error.NotFound("raast.transfer_not_found", "Raast never received a transfer with this ID.").ToProblem()));

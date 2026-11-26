@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>WalletPK.Simulation.Domain</RootNamespace>
+    <Description>Simulation domain: behaviour profiles, traffic pacing, latency statistics, the scenario catalogue and realistic test data. No infrastructure dependencies.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WalletPK.Simulation.UnitTests" />
+  </ItemGroup>
+</Project>

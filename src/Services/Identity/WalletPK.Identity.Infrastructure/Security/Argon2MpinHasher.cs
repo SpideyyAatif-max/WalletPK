@@ -12,24 +12,33 @@ namespace WalletPK.Identity.Infrastructure.Security;
 /// parameters can be raised later without breaking existing hashes:
 /// <c>$argon2id$v=19$m=19456,t=2,p=1$&lt;salt&gt;$&lt;hash&gt;</c>
 /// </summary>
-internal sealed class Argon2MpinHasher(MpinHashingOptions options) : IMpinHasher
+internal sealed class Argon2MpinHasher(MpinHashingOptions options) : IMpinHasher, IDisposable
 {
     private const int SaltBytes = 16;
     private const int HashBytes = 32;
 
-    public string Hash(string mpin)
+    private readonly SemaphoreSlim gate = new(options.EffectiveConcurrency, options.EffectiveConcurrency);
+    private int running;
+    private int peak;
+
+    /// <summary>The most hashes that have run at the same time (for tests).</summary>
+    internal int PeakConcurrency => Volatile.Read(ref peak);
+
+    public void Dispose() => gate.Dispose();
+
+    public async Task<string> HashAsync(string mpin, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(mpin);
 
         var salt = RandomNumberGenerator.GetBytes(SaltBytes);
-        var hash = Compute(mpin, salt, options.MemoryKiB, options.Iterations, options.Parallelism);
+        var hash = await ComputeAsync(mpin, salt, options.MemoryKiB, options.Iterations, options.Parallelism, cancellationToken);
 
         return string.Create(
             CultureInfo.InvariantCulture,
             $"$argon2id$v=19$m={options.MemoryKiB},t={options.Iterations},p={options.Parallelism}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}");
     }
 
-    public bool Verify(string mpin, string hash)
+    public async Task<bool> VerifyAsync(string mpin, string hash, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(mpin) || string.IsNullOrEmpty(hash))
         {
@@ -47,7 +56,7 @@ internal sealed class Argon2MpinHasher(MpinHashingOptions options) : IMpinHasher
         {
             var salt = Convert.FromBase64String(parts[4]);
             var expected = Convert.FromBase64String(parts[5]);
-            var actual = Compute(mpin, salt, memory, iterations, parallelism);
+            var actual = await ComputeAsync(mpin, salt, memory, iterations, parallelism, cancellationToken);
             return CryptographicOperations.FixedTimeEquals(actual, expected);
         }
         catch (Exception exception) when (exception is FormatException or ArgumentException)
@@ -57,19 +66,39 @@ internal sealed class Argon2MpinHasher(MpinHashingOptions options) : IMpinHasher
         }
     }
 
-    private byte[] Compute(string mpin, byte[] salt, int memoryKiB, int iterations, int parallelism)
+    private async Task<byte[]> ComputeAsync(string mpin, byte[] salt, int memoryKiB, int iterations, int parallelism, CancellationToken cancellationToken)
     {
         var peppered = HMACSHA256.HashData(Encoding.UTF8.GetBytes(options.Pepper), Encoding.UTF8.GetBytes(mpin));
 
-        using var argon2 = new Argon2id(peppered)
+        // Waiting for a turn holds no thread (found by the M13 simulator: a blocking wait here starved the
+        // thread pool, and Identity's limit checks for the Ledger timed out behind the queued confirmations).
+        await gate.WaitAsync(cancellationToken);
+        try
         {
-            Salt = salt,
-            MemorySize = memoryKiB,
-            Iterations = iterations,
-            DegreeOfParallelism = parallelism,
-        };
+            var now = Interlocked.Increment(ref running);
+            for (var seen = Volatile.Read(ref peak); now > seen; seen = Volatile.Read(ref peak))
+            {
+                if (Interlocked.CompareExchange(ref peak, now, seen) == seen)
+                {
+                    break;
+                }
+            }
 
-        return argon2.GetBytes(HashBytes);
+            using var argon2 = new Argon2id(peppered)
+            {
+                Salt = salt,
+                MemorySize = memoryKiB,
+                Iterations = iterations,
+                DegreeOfParallelism = parallelism,
+            };
+
+            return argon2.GetBytes(HashBytes);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref running);
+            gate.Release();
+        }
     }
 
     private static bool TryParseCost(string text, out int memory, out int iterations, out int parallelism)

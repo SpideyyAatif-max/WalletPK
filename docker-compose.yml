@@ -44,6 +44,7 @@ services:
       ReverseProxy__Clusters__fraud__Destinations__d1__Address: http://fraud:8080/
       ReverseProxy__Clusters__notifications__Destinations__d1__Address: http://notifications:8080/
       ReverseProxy__Clusters__reconciliation__Destinations__d1__Address: http://reconciliation:8080/
+      ReverseProxy__Clusters__simulation__Destinations__d1__Address: http://simulation:8080/
     ports:
       - "${GATEWAY_PORT:-5000}:8080"
     depends_on:
@@ -351,6 +352,44 @@ services:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
+      mock-providers:
+        condition: service_started
+
+  # Simulation and chaos (M13): virtual users drive the gateway like phones; faults in the providers; scenarios
+  # S1–S8 with reports. It can stop Kafka, Redis and the mock providers (scenario S7, the chaos panel) through
+  # the Docker socket: that gives it control of Docker, so it is for a development machine only.
+  simulation:
+    <<: *dotnet-service
+    profiles: [apps]
+    build:
+      context: .
+      dockerfile: src/Services/Simulation/WalletPK.Simulation.Api/Dockerfile
+    image: walletpk/simulation:dev
+    container_name: walletpk-simulation
+    user: root
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__SimulationDb: Host=postgres;Port=5432;Database=walletpk_simulation;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      Kestrel__Endpoints__Http__Url: http://+:8080
+      Jwt__Authority: http://identity:8080/
+      Kafka__BootstrapServers: kafka:9092
+      Simulation__Gateway__BaseUrl: http://gateway:8080/
+      Simulation__Providers__BaseUrl: http://mock-providers:8080/
+      Simulation__Docker__Enabled: "true"
+      Observability__SeqUrl: http://seq:5341
+      Observability__OtlpTracesEndpoint: http://jaeger:4317
+      Observability__OtlpMetricsEndpoint: http://prometheus:9090/api/v1/otlp/v1/metrics
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "${SIMULATION_PORT:-5110}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      gateway:
+        condition: service_started
       mock-providers:
         condition: service_started
 

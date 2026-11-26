@@ -39,13 +39,17 @@ public sealed partial class FaultInjector(FaultRegistry registry, IFaultDice dic
         "walletpk.mock.faults_injected", description: "Faults the mock providers injected, by provider and kind");
 
     /// <summary>Runs <paramref name="operation"/> unless a fault says otherwise, and returns what the caller gets.</summary>
-    public async Task<IResult> RunAsync(HttpContext context, IReadOnlyList<string> providers, Func<Task<IResult>> operation)
+    /// <param name="context">The request.</param>
+    /// <param name="providers">The providers the call involves.</param>
+    /// <param name="operation">The work.</param>
+    /// <param name="kind">What kind of call it is (<see cref="FaultOperations"/>), for faults limited to some kinds.</param>
+    public async Task<IResult> RunAsync(HttpContext context, IReadOnlyList<string> providers, Func<Task<IResult>> operation, string kind = FaultOperations.Other)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(providers);
         ArgumentNullException.ThrowIfNull(operation);
 
-        var (outcome, provider, settings, delay) = Decide(providers);
+        var (outcome, provider, settings, delay) = Decide(providers, kind);
         var aborted = context.RequestAborted;
 
         if (outcome == FaultOutcome.Outage)
@@ -97,14 +101,14 @@ public sealed partial class FaultInjector(FaultRegistry registry, IFaultDice dic
         }
     }
 
-    private (FaultOutcome Outcome, string? Provider, FaultSettings? Settings, TimeSpan Delay) Decide(IReadOnlyList<string> providers)
+    private (FaultOutcome Outcome, string? Provider, FaultSettings? Settings, TimeSpan Delay) Decide(IReadOnlyList<string> providers, string kind)
     {
         var delay = TimeSpan.Zero;
         (FaultOutcome, string?, FaultSettings?) fired = (FaultOutcome.None, null, null);
 
         foreach (var provider in providers)
         {
-            if (registry.For(provider) is not { } settings)
+            if (registry.For(provider) is not { } settings || !settings.Covers(kind))
             {
                 continue;
             }

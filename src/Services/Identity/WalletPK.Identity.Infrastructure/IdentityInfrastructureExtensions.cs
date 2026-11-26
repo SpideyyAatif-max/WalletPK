@@ -54,6 +54,7 @@ public static class IdentityInfrastructureExtensions
         services.AddOptions<MpinHashingOptions>()
             .BindConfiguration(MpinHashingOptions.SectionName)
             .Validate(options => options.Pepper.Length >= 32, "MpinHashing:Pepper must be at least 32 characters.")
+            .Validate(options => options.MaxConcurrentHashes >= 0, "MpinHashing:MaxConcurrentHashes must be 0 (one per core) or more.")
             .ValidateOnStart();
 
         services.AddOptions<RegistrationOptions>().BindConfiguration(RegistrationOptions.SectionName);
