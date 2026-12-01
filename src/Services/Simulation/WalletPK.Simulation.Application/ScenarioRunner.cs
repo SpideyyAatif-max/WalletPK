@@ -292,26 +292,34 @@ public sealed class ScenarioRunner(
     {
         var context = new ScenarioContext(run, values, platform, pool, engine, chaos, providers, containers, timeProvider, SaveAsync, cancellationToken);
         chaos.Observer = context.Add;
+
+        // The outcome is decided here but published only after the clean-up: a client that sees the run
+        // finished must also see the platform put back (found on a slower machine: a cancelled run read
+        // "Cancelled" while its provider fault was still set).
+        string status;
+        string stage;
         try
         {
             await scenario.RunAsync(context);
             await context.StageAsync(98, "Checking the ledger");
             await InvariantsAsync(context);
-            run.Status = run.Checks.Count > 0 && run.Checks.All(check => check.Passed) ? RunStatuses.Passed : RunStatuses.Failed;
-            run.Stage = run.Status == RunStatuses.Passed ? "Passed" : $"Failed: {string.Join("; ", run.Checks.Where(check => !check.Passed).Select(check => check.Name))}";
+            status = run.Checks.Count > 0 && run.Checks.All(check => check.Passed) ? RunStatuses.Passed : RunStatuses.Failed;
+            stage = status == RunStatuses.Passed ? "Passed" : $"Failed: {string.Join("; ", run.Checks.Where(check => !check.Passed).Select(check => check.Name))}";
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            run.Status = RunStatuses.Cancelled;
-            run.Stage = "Cancelled";
+            status = RunStatuses.Cancelled;
+            stage = "Cancelled";
         }
         catch (Exception exception) when (exception is ScenarioException or PlatformException or HttpRequestException or TimeoutException or JsonException or InvalidOperationException)
         {
-            run.Status = RunStatuses.Error;
+            status = RunStatuses.Error;
             run.Error = exception.Message;
-            run.Stage = "Could not finish";
+            stage = "Could not finish";
         }
-        finally
+
+        run.Stage = "Putting things back";
+        try
         {
             // The clean-up is part of the report too, so the observer stays until it is done.
             try
@@ -340,6 +348,11 @@ public sealed class ScenarioRunner(
 
             run.Progress = 100;
             run.FinishedAt = timeProvider.GetUtcNow();
+        }
+        finally
+        {
+            run.Status = status;
+            run.Stage = stage;
             await SaveAsync(run);
         }
     }
