@@ -8,12 +8,25 @@ import { Alert, Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { devToolsEnabled } from "@/lib/config";
 import { formatDay, formatTime } from "@/lib/dates";
-import { checkDateOfBirth, formatCnic, identityApi, identityKeys, normalizeCnic, tierNames, usedPercent, type KycStatus, type LimitUsage } from "@/lib/identity";
+import {
+  checkDateOfBirth,
+  formatCnic,
+  identityApi,
+  identityKeys,
+  inCoolingOff,
+  normalizeCnic,
+  reportable,
+  tierNames,
+  usedPercent,
+  type KycStatus,
+  type LimitUsage,
+} from "@/lib/identity";
 import { formatMoney } from "@/lib/money";
 import { formatLocal } from "@/lib/phone";
 import { roleNames } from "@/lib/roles";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { approvalsApi } from "@/lib/wallet-api";
 
 /**
  * Account and limits: the KYC tier, CNIC verification with NADRA (L0 → L1, M5.5), and how much of the
@@ -70,8 +83,75 @@ export default function Account() {
         )}
       </Card>
 
+      <Phones />
+
       {devToolsEnabled && <DevRole />}
     </div>
+  );
+}
+
+/**
+ * The phones on the account (M10.F5). Next to a phone the user does not recognise, "This wasn't me" removes it
+ * for good and freezes the wallet: the answer to a SIM swap, where a fraudster adds their own phone.
+ */
+function Phones() {
+  const queryClient = useQueryClient();
+  const devices = useQuery({ queryKey: identityKeys.devices, queryFn: identityApi.devices });
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const report = useMutation({
+    mutationFn: approvalsApi.report,
+    onSuccess: () => {
+      setConfirming(null);
+      void queryClient.invalidateQueries({ queryKey: identityKeys.devices });
+    },
+  });
+  const current = devices.data?.find((device) => device.isCurrent);
+  const trusted = devices.data?.filter((device) => device.status === "Trusted") ?? [];
+
+  return (
+    <Card className="space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold">Your phones</h2>
+        <p className="mt-1 text-sm text-ink-600">Phones that can open your wallet. If you do not recognise one, remove it straight away.</p>
+      </div>
+      {devices.error && <Alert>{devices.error.message}</Alert>}
+      {report.error && <Alert>{report.error.message}</Alert>}
+      <ul className="divide-y divide-ink-100">
+        {trusted.map((device) => (
+          <li key={device.deviceId} className="space-y-2 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate font-medium">
+                  {device.name} {device.isCurrent && <span className="text-xs font-normal text-brand-700">(this phone)</span>}
+                </p>
+                <p className="text-xs text-ink-500">
+                  Added {formatDay(device.trustedAt)}
+                  {device.coolingOffUntil && inCoolingOff(device) && ` · new, limited until ${formatDay(device.coolingOffUntil)}, ${formatTime(device.coolingOffUntil)}`}
+                </p>
+              </div>
+              {reportable(device, current) && confirming !== device.deviceId && (
+                <Button type="button" variant="outline" size="sm" className="shrink-0 text-red-700" onClick={() => setConfirming(device.deviceId)}>
+                  This wasn&apos;t me
+                </Button>
+              )}
+            </div>
+            {confirming === device.deviceId && (
+              <div className="space-y-2 rounded-xl bg-red-50 p-3">
+                <p className="text-sm text-ink-800">We will remove {device.name} for good and freeze your wallet straight away. Call WalletPK support to unfreeze it.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(null)} disabled={report.isPending}>
+                    Back
+                  </Button>
+                  <Button type="button" variant="danger" size="sm" onClick={() => report.mutate(device.deviceId)} loading={report.isPending}>
+                    Remove and freeze
+                  </Button>
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

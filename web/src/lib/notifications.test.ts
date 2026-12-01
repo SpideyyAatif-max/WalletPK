@@ -64,4 +64,8 @@ describe("worthAToast", () => {
     expect(worthAToast(note("a", "money_sent"))).toBe(false);
     expect(worthAToast(note("a", "wallet_debited"))).toBe(false);
   });
+
+  it("leaves approval requests to the banner, so the phone asking is not asked", () => {
+    expect(worthAToast(note("a", "step_up_approval"))).toBe(false);
+  });
 });

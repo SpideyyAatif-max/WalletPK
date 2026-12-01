@@ -43,6 +43,33 @@ public static class BuiltInRules
             }
             """),
         new(
+            "sim-swap-new-phone",
+            "New phone right after a SIM change",
+            "The number moved to a new SIM in the last 48 hours and the phone is in its cooling-off: every payment needs a step-up, which Identity then confirms only on another phone or with a face check, never by SMS (M10.F).",
+            """
+            {
+              "when": { "all": [
+                { "feature": "device_cooling_off", "op": "eq", "value": true },
+                { "feature": "sim_change_hours", "op": "lt", "value": 48 }
+              ] },
+              "score": 40,
+              "action": "StepUp",
+              "reason": "Your SIM was changed recently and this is a new phone. Approve this payment on your other phone, or verify your face."
+            }
+            """),
+        new(
+            "device-just-added",
+            "A phone added moments ago",
+            "A payment from a phone the Fraud service has not heard of yet, on an account whose other phones it knows: the phone was trusted a moment ago and its details (cooling-off, SIM change) are still on their way. Step up rather than treat it as an old phone (M10.F; scenario S6 found fraudsters paying within a second of signing in).",
+            """
+            {
+              "when": { "feature": "device_unseen", "op": "eq", "value": true },
+              "score": 40,
+              "action": "StepUp",
+              "reason": "This phone was added to your account moments ago. Approve this payment on your other phone, or verify your face."
+            }
+            """),
+        new(
             "sim-swap-drain",
             "SIM-swap drain",
             "A phone trusted less than 6 hours ago sends a third payment within the hour, or a big total: block and freeze.",

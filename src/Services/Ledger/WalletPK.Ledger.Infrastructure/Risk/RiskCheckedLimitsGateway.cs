@@ -112,7 +112,7 @@ internal sealed partial class RiskCheckedLimitsGateway : ILimitsGateway
             case RiskAction.StepUp:
                 await _limits.ReleaseAsync(transactionId, CancellationToken.None);
                 LogRefused(_logger, transactionId, response.Action, response.Score, string.Join(',', response.Rules));
-                return new LimitDecisionResult(false, RiskDecisions.StepUp, $"{Reason(response, "This payment needs an extra check.")} Confirm it with the code we send to your phone, then send it again.");
+                return new LimitDecisionResult(false, RiskDecisions.StepUp, $"{Reason(response, "This payment needs an extra check.")} Confirm it is you, then send it again.");
             case RiskAction.Review:
                 await _limits.ReleaseAsync(transactionId, CancellationToken.None);
                 LogRefused(_logger, transactionId, response.Action, response.Score, string.Join(',', response.Rules));

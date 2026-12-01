@@ -204,6 +204,14 @@ internal sealed class FakeMpinHasher : IMpinHasher
     public Task<bool> VerifyAsync(string mpin, string hash, CancellationToken cancellationToken = default) => Task.FromResult(hash == "hashed:" + mpin);
 }
 
+/// <summary>The networks' SIM-swap answer, set by the test.</summary>
+internal sealed class FakeSimSwapClient : ISimSwapClient
+{
+    public DateTimeOffset? LatestChange { get; set; }
+
+    public Task<DateTimeOffset?> LatestSimChangeAsync(PhoneNumber phoneNumber, CancellationToken cancellationToken) => Task.FromResult(LatestChange);
+}
+
 internal sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
 {
     public override DateTimeOffset GetUtcNow() => now;

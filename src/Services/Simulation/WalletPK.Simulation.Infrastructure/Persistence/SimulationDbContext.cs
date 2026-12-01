@@ -30,6 +30,7 @@ internal sealed class VirtualUserConfiguration : IEntityTypeConfiguration<Virtua
         builder.Property(user => user.Name).HasMaxLength(100).IsRequired();
         builder.Property(user => user.City).HasMaxLength(50).IsRequired();
         builder.Property(user => user.InstallationId).HasMaxLength(64).IsRequired();
+        builder.Property(user => user.Cnic).HasMaxLength(13);
         builder.HasIndex(user => user.Phone).IsUnique();
         builder.HasIndex(user => user.Profile);
     }

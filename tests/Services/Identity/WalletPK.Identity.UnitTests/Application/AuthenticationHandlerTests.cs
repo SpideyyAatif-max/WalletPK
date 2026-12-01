@@ -28,6 +28,7 @@ public class AuthenticationHandlerTests
     private readonly InMemoryDeviceChallenges _challenges = new();
     private readonly FakeAccessTokenIssuer _accessTokens = new();
     private readonly FakeMpinHasher _hasher = new();
+    private readonly FakeSimSwapClient _simSwap = new();
     private readonly AuthOptions _options = new();
     private readonly OtpService _otp;
     private readonly SessionIssuer _sessions;
@@ -43,7 +44,7 @@ public class AuthenticationHandlerTests
 
     private LoginHandler Login() => new(_users, _devices, _users, _hasher, _otp, _challenges, _sessions, _options, _clock);
 
-    private VerifyDeviceHandler VerifyDevice() => new(_challenges, _users, _devices, _users, _otp, _sessions, _options, _clock);
+    private VerifyDeviceHandler VerifyDevice() => new(_challenges, _users, _devices, _users, _otp, _simSwap, _sessions, _options, _clock);
 
     private RefreshSessionHandler Refresh() => new(_refreshTokens, _users, _devices, _users, _sessions, _clock);
 
@@ -197,6 +198,19 @@ public class AuthenticationHandlerTests
 
         tokens.CoolingOffUntil.ShouldBe(_clock.Now.AddHours(24));
         _accessTokens.Issued[^1].CoolingOffUntil.ShouldBe(_clock.Now.AddHours(24));
+    }
+
+    [Fact]
+    public async Task A_new_phone_remembers_when_the_network_last_changed_the_sim()
+    {
+        await SignInOnNewDeviceAsync(Phone1);
+        _simSwap.LatestChange = _clock.Now.AddHours(-2);
+
+        await SignInOnNewDeviceAsync(Phone2);
+
+        var phone = (await _devices.GetByInstallationAsync(_user.Id, Phone2, Cancel)).ShouldNotBeNull();
+        phone.SimChangedAt.ShouldBe(_clock.Now.AddHours(-2));
+        phone.DomainEvents.OfType<DeviceTrusted>().ShouldHaveSingleItem().SimChangedAt.ShouldBe(_clock.Now.AddHours(-2));
     }
 
     [Fact]

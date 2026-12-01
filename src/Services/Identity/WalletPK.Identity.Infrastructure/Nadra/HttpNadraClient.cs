@@ -36,8 +36,48 @@ public sealed class NadraOptions
 /// other than a clear answer (an error, a timeout, an outage) is reported as Unavailable, so the customer
 /// is told to try again rather than wrongly refused. Retries and a circuit breaker come with Polly in M6.
 /// </summary>
-internal sealed partial class HttpNadraClient(HttpClient http, ILogger<HttpNadraClient> logger) : INadraClient
+internal sealed partial class HttpNadraClient(HttpClient http, ILogger<HttpNadraClient> logger) : INadraClient, INadraFaceClient
 {
+    /// <summary>POST /nadra/v1/face-verifications (M10.F3). The frames are passed on and not kept.</summary>
+    public async Task<FaceOutcome> VerifyFaceAsync(Cnic cnic, IReadOnlyList<string> frames, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(cnic);
+        try
+        {
+            using var response = await http.PostAsJsonAsync("nadra/v1/face-verifications", new { cnic = cnic.Value, frames }, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+            {
+                return FaceOutcome.Invalid;
+            }
+
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                LogUnavailable(logger, cnic.Masked, $"face check HTTP {(int)response.StatusCode}");
+                return FaceOutcome.Unavailable;
+            }
+
+            var outcome = (await response.Content.ReadFromJsonAsync<Answer>(cancellationToken))?.Result switch
+            {
+                "Match" => FaceOutcome.Match,
+                "NoMatch" => FaceOutcome.NoMatch,
+                "LivenessFailed" => FaceOutcome.LivenessFailed,
+                _ => FaceOutcome.Unavailable,
+            };
+            LogFace(logger, cnic.Masked, outcome);
+            return outcome;
+        }
+        catch (HttpRequestException exception)
+        {
+            LogUnavailable(logger, cnic.Masked, exception.Message);
+            return FaceOutcome.Unavailable;
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogUnavailable(logger, cnic.Masked, "face check timed out");
+            return FaceOutcome.Unavailable;
+        }
+    }
+
     public async Task<NadraVerification> VerifyAsync(Cnic cnic, string fullName, DateOnly dateOfBirth, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(cnic);
@@ -82,6 +122,9 @@ internal sealed partial class HttpNadraClient(HttpClient http, ILogger<HttpNadra
 
     [LoggerMessage(Level = LogLevel.Information, Message = "NADRA check for {CnicMasked}: {Outcome}")]
     private static partial void LogVerification(ILogger logger, string cnicMasked, NadraOutcome outcome);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "NADRA face check for {CnicMasked}: {Outcome}")]
+    private static partial void LogFace(ILogger logger, string cnicMasked, FaceOutcome outcome);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "NADRA unavailable for {CnicMasked}: {Reason}")]
     private static partial void LogUnavailable(ILogger logger, string cnicMasked, string reason);

@@ -22,6 +22,7 @@ namespace WalletPK.Notifications.Infrastructure;
 internal sealed class NotificationEventHandlers(Notifier notifier, Recipients recipients, INotificationStore store, RealtimeOutbox outbox) :
     IIntegrationEventHandler<UserRegistered>,
     IIntegrationEventHandler<DeviceBound>,
+    IIntegrationEventHandler<StepUpApprovalRequested>,
     IIntegrationEventHandler<KycUpgraded>,
     IIntegrationEventHandler<WalletOpened>,
     IIntegrationEventHandler<WalletEntryPosted>,
@@ -60,7 +61,17 @@ internal sealed class NotificationEventHandlers(Notifier notifier, Recipients re
             ? Task.CompletedTask
             : NotifyAsync(
                 integrationEvent.UserId, TemplateCatalog.NewDevice, $"device:{integrationEvent.DeviceId}:{integrationEvent.BoundAt.UtcTicks}", integrationEvent.BoundAt, cancellationToken,
-                ("at", DateTime(integrationEvent.BoundAt)), ("until", DateTime(until)));
+                ("device", string.IsNullOrWhiteSpace(integrationEvent.DeviceName) ? "A new phone" : integrationEvent.DeviceName), ("at", DateTime(integrationEvent.BoundAt)), ("until", DateTime(until)));
+    }
+
+    /// <summary>A new phone asks the user's other phones to approve a payment (M10.F2).</summary>
+    public Task HandleAsync(StepUpApprovalRequested integrationEvent, EventContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+        var minutes = Math.Max(1, (int)Math.Round((integrationEvent.ExpiresAt - integrationEvent.RequestedAt).TotalMinutes));
+        return NotifyAsync(
+            integrationEvent.UserId, TemplateCatalog.StepUpApproval, $"approval:{integrationEvent.ApprovalId}", integrationEvent.RequestedAt, cancellationToken,
+            ("device", integrationEvent.DeviceName), ("minutes", minutes.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     public Task HandleAsync(KycUpgraded integrationEvent, EventContext context, CancellationToken cancellationToken)

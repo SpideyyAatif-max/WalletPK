@@ -29,6 +29,9 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     public CapturingSmsSender Sms { get; } = new();
 
+    /// <summary>The networks' SIM-swap answers (M10.F4): record a SIM change for a number.</summary>
+    public TestSimSwap SimSwap { get; } = new();
+
     public async ValueTask InitializeAsync() =>
         await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
 
@@ -68,6 +71,8 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>, IAsyncL
         {
             services.RemoveAll<ISmsSender>();
             services.AddSingleton<ISmsSender>(Sms);
+            services.RemoveAll<ISimSwapClient>();
+            services.AddSingleton<ISimSwapClient>(SimSwap);
         });
     }
 }
@@ -77,4 +82,18 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>, IAsyncL
 public sealed class IdentityCollection : ICollectionFixture<IdentityApiFactory>
 {
     public const string Name = "Identity API";
+}
+
+/// <summary>The networks as the tests want them: no SIM ever changed, unless recorded.</summary>
+public sealed class TestSimSwap : ISimSwapClient
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> _changes = new(StringComparer.Ordinal);
+
+    public void Record(string e164, DateTimeOffset changedAt) => _changes[e164] = changedAt;
+
+    public Task<DateTimeOffset?> LatestSimChangeAsync(WalletPK.Identity.Domain.Users.PhoneNumber phoneNumber, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(phoneNumber);
+        return Task.FromResult(_changes.TryGetValue(phoneNumber.Value, out var at) ? at : (DateTimeOffset?)null);
+    }
 }

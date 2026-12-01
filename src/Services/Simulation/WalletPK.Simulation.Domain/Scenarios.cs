@@ -124,12 +124,22 @@ public static class ScenarioCatalogue
     public static ScenarioInfo S6 { get; } = new(
         "S6",
         "SIM-swap fraud ring",
-        "Established accounts (made to look a month old) are taken over on new phones and drained into a few mule wallets.",
-        "The rules block and freeze every compromised account, alerting within the limit of the refused payment, and the ring detector freezes the mules.",
+        "Fraudsters swap the victims' SIMs (the networks record it), sign in on their own phones with the stolen MPINs and the texted codes, and try to drain the wallets into a few mules. They answer every check they can: texted codes, the camera. The victims still have their old phones.",
+        "No money reaches the mules: a texted code cannot confirm a payment on a new phone, the face check fails, and the victims answer the approval request with \"This wasn't me\", which removes the new phones and freezes the wallets within the limit. Three reported victims paying one wallet freeze it as a mule.",
         [
             new("accounts", "Compromised accounts", 20, 1, 200),
             new("mules", "Mule wallets", 3, 1, 20),
-            new("alertSeconds", "Most seconds from the refused payment to the alert", 2, 0.5, 60),
+            new("alertSeconds", "Most seconds from \"This wasn't me\" to the freeze alert", 2, 0.5, 60),
+        ]);
+
+    public static ScenarioInfo S6b { get; } = new(
+        "S6b",
+        "Genuine phone change",
+        "Customers lose their phones, get duplicate SIMs and sign in on new phones (the same shape as a SIM swap). Some still have the old phone at home and approve from it; the rest verify their faces.",
+        "Every customer's payment goes through after the strong check, none by a texted code, and nobody is frozen.",
+        [
+            new("customers", "Customers changing phones", 6, 2, 100),
+            new("approveSeconds", "Most seconds from asking to the payment going through", 30, 5, 300),
         ]);
 
     public static ScenarioInfo S7 { get; } = new(
@@ -157,7 +167,7 @@ public static class ScenarioCatalogue
             new("unknown", "Entries WalletPK never sent", 1, 0, 50),
         ]);
 
-    public static IReadOnlyList<ScenarioInfo> All { get; } = [S1, S2, S3, S4, S5, S6, S7, S8];
+    public static IReadOnlyList<ScenarioInfo> All { get; } = [S1, S2, S3, S4, S5, S6, S6b, S7, S8];
 
     public static ScenarioInfo? Find(string? id) => All.FirstOrDefault(scenario => string.Equals(scenario.Id, id, StringComparison.OrdinalIgnoreCase));
 }

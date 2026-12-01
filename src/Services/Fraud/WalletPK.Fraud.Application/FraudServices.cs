@@ -195,6 +195,35 @@ public sealed class AlertService(IFraudStore store, AccountService accounts, Tim
             return true;
         }, cancellationToken);
 
+    /// <summary>
+    /// The customer said a phone on their account is not theirs (M10.F5): one case, a high alert, and the
+    /// wallets frozen until support has spoken to them.
+    /// </summary>
+    public Task TakeoverAsync(Guid userId, string deviceName, DateTimeOffset reportedAt, CancellationToken cancellationToken) =>
+        store.InTransactionAsync(async () =>
+        {
+            await store.LockUsersAsync([userId], cancellationToken);
+            var now = timeProvider.GetUtcNow();
+            var fraudCase = await CaseForAsync(userId, "Takeover", [userId], $"Customer reported a phone they did not add: {deviceName}", now, cancellationToken);
+            var alert = new FraudAlert
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = userId,
+                Kind = "Takeover",
+                Severity = "High",
+                Score = 100,
+                Action = "Freeze",
+                Rules = ["customer-report"],
+                Summary = string.Create(CultureInfo.InvariantCulture, $"The customer said the phone \"{deviceName}\" is not theirs ({reportedAt:yyyy-MM-dd HH:mm} UTC): it was removed and the wallets frozen."),
+                CaseId = fraudCase.Id,
+                CreatedAt = now,
+            };
+            store.Add(alert);
+            store.Publish(Raised(alert), null);
+            await accounts.FreezeIfNeededAsync(userId, $"Customer reported a phone they did not add (case {fraudCase.Number})", "customer", cancellationToken);
+            return true;
+        }, cancellationToken);
+
     /// <summary>The user's open case of this kind, or a new one.</summary>
     private async Task<FraudCase> CaseForAsync(Guid userId, string kind, Guid[] subjects, string title, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -253,6 +282,25 @@ public sealed class RingDetector(IFeatureStore features, AlertService alerts, Fr
 
         await alerts.RingAsync(mule, observation.Recipient, senders, flagged, cancellationToken);
         return true;
+    }
+}
+
+/// <summary>
+/// A takeover the customer reported (M10.F5): the case, alert and freeze, then the wallets the phone tried to
+/// pay are checked again for a ring, with this user counted as refused for risk. Three reported victims paying
+/// one wallet are enough to freeze it as a mule, even when no money reached it.
+/// </summary>
+public sealed class TakeoverService(AlertService alerts, IFeatureStore features, RingQueue rings, TimeProvider timeProvider)
+{
+    public async Task ReportedAsync(Guid userId, string deviceName, DateTimeOffset reportedAt, CancellationToken cancellationToken)
+    {
+        await alerts.TakeoverAsync(userId, deviceName, reportedAt, cancellationToken);
+        await features.FlagAsync(userId);
+        var now = timeProvider.GetUtcNow();
+        foreach (var payee in await features.PayeesAsync(userId, now.AddHours(-1)))
+        {
+            rings.Add(new RingObservation(payee, userId, now));
+        }
     }
 }
 

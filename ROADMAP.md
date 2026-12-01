@@ -280,6 +280,17 @@ Each service uses Clean Architecture: Domain, Application, Infrastructure, Api.
 - [x] M10.6 Freeze/unfreeze and alerts (freeze commands to the Ledger, confirmed on ledger.replies; alerts on fraud.alerts; hash-chained audit log with verify)
 - [x] M10.7 Case management API (list, open, assign, note, close as confirmed fraud or false positive with unfreeze)
 
+#### M10.F — Device-change protection (follow-up, found by scenario S6)
+A SIM swap gives a fraudster the victim's texts, so a code sent by SMS proves nothing on a new phone: in S6 the
+fraudsters answered the SMS step-ups and Rs. 196,000 reached the mules before the freezes. On a new phone the
+extra check must prove something the fraudster does not have: the customer's old phone or their face.
+- [x] M10.F1 No SMS step-up on a phone in its cooling-off period (Identity offers only the methods the phone may use)
+- [x] M10.F2 Approve from the old phone (the step-up waits for Approve / Deny on a trusted device; pushed live, with "This wasn't me")
+- [x] M10.F3 Face check by camera with a liveness prompt (blink, turn), matched against NADRA's photo (mock NADRA; the selfie is not kept)
+- [x] M10.F4 SIM-swap signal (CAMARA-style check on the mock telcos; a recent SIM change on a new phone needs a strong step-up for every payment)
+- [x] M10.F5 New-phone alerts on the old phone and by email, with "This wasn't me, freeze my wallet"
+- [x] M10.F6 Scenarios: S6 with Rs. 0 reaching the mules, S6b a genuine customer changing phones (live: S6 Rs. 0 to the mules, freeze alert 0.9 s; S6b 6 of 6 through, slowest 3.8 s)
+
 ### M11 — Notifications & Realtime (weeks 6, 11)
 - [x] M11.1 SignalR WalletHub and OpsHub with Redis backplane (new Notifications service, port 5108; the live balance moved here from the Ledger)
 - [x] M11.2 Event consumers (identity, ledger, payments, bills, top-up, agents, fraud and dead-letter events; Ledger wallet entries announce every payment once)
@@ -328,7 +339,7 @@ Each service uses Clean Architecture: Domain, Application, Infrastructure, Api.
 - [x] M14.C4 Fraud queue, cases, rule editor
 - [ ] M14.C5 Customer 360
 - [ ] M14.C6 Reconciliation and invariant history (reconciliation, reports and the audit viewer are done with M12; a stored history of invariant runs is still to come)
-- [ ] M14.C7 Audit log viewer
+- [x] M14.C7 Audit log viewer (delivered with M12.6)
 
 **M14.D Simulation Control Center (/sim)**
 - [ ] M14.D1 Virtual users and traffic controls
@@ -346,7 +357,7 @@ Each service uses Clean Architecture: Domain, Application, Infrastructure, Api.
 - [x] M15.5 Integration tests (Testcontainers)
 - [x] M15.6 Architecture tests (NetArchTest)
 - [x] M15.7 Contract tests (event and proto snapshots with backward-compatibility rules)
-- [ ] M15.8 k6 load tests
+- [x] M15.8 k6 load tests (delivered with M13.7, `load/`)
 
 ### M16 — Hardening, Docs & Demo (weeks 15–16)
 - [ ] M16.1 Performance tuning

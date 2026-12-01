@@ -289,8 +289,28 @@ the Ledger moves money, and gives compliance staff the tools to act:
    lets one such payment from the same phone through within 5 minutes; it never lifts a hold or a block. In the
    web app the send-money screen asks for the code and sends again by itself; bank, bill, top-up and QR payments
    ask for the code and the user sends again.
-3. **Rules:** seven built-in rules (velocity burst, a large payment from a new device, SIM-swap drain, mule fan-in,
-   odd hours, a large payment to a new recipient, a repeat after a hold or block) are JSON, stored in the database
+
+   **On a new phone, or after a SIM change, a texted code proves nothing** (M10.F): a SIM swap hands the fraudster
+   the victim's texts. `GET /api/identity/step-up/methods` says what may confirm a payment on this phone, and the
+   texted code is refused there (`identity.step_up_sms_not_allowed`) while the phone is in its 24-hour
+   cooling-off or the number moved to a new SIM in the last 48 hours. What is offered instead:
+   - **Another phone** the user has had longer: `POST /api/identity/step-up/approvals` asks it, and it shows
+     "Approve a payment from …?" (`GET /api/identity/approvals`, `/{id}/approve`, `/{id}/deny`). It may answer
+     **"This wasn't me"** (`{"thisWasntMe": true}`): the new phone is removed for good, its sessions end and the
+     wallet is frozen at once. The asking phone follows with `GET /api/identity/step-up/approvals/{id}` and takes
+     its question back with `DELETE /api/identity/step-up/approvals` (also done for it when it confirms another way).
+   - **A face check**: `POST /api/identity/step-up/face` with three camera frames, taken while the app asks the
+     customer to look straight, blink and turn their head. NADRA matches them with the photo for the verified
+     CNIC; frames that do not change are refused as a photo held up (`identity.face_liveness_failed`). Five tries
+     an hour.
+
+   The SIM change comes from the mobile network's SIM-swap API (shaped like CAMARA's, mocked in
+   `mock-providers`), asked when a phone is added and again at each step-up. A new phone is announced in the app
+   and by email, not by text, with "This wasn't me" beside it in *Account & limits → Your phones*
+   (`POST /api/identity/devices/{id}/report`, from a phone past its cooling-off).
+3. **Rules:** nine built-in rules (velocity burst, a large payment from a new device, SIM-swap drain, a payment
+   from a new phone after a SIM change, a payment from a phone the service has not seen yet, mule fan-in, odd
+   hours, a large payment to a new recipient, a repeat after a hold or block) are JSON, stored in the database
    and editable without a redeploy: `POST /api/fraud/rules`, `PUT /api/fraud/rules/{id}` (`{"enabled": false}`
    switches one off). Every instance reloads within a second (Redis pub/sub, with a poll as a fallback).
    `POST /api/fraud/rules/test` tries a rule on feature values without saving it; `GET /api/fraud/features`
@@ -307,7 +327,9 @@ the Ledger moves money, and gives compliance staff the tools to act:
    that was changed.
 
 Scenario S6 (20 compromised accounts draining into 3 mule wallets) is an integration test: every account and
-mule is frozen and alerted in under a second, against the proposal's 2 seconds. The compliance API needs the
+mule is frozen and alerted in under a second, against the proposal's 2 seconds. Run live in the simulator, where
+the fraudsters also hold the victims' texts, no money reaches the mules (M10.F); S6b checks that customers who
+really changed phones still get through. The compliance API needs the
 `compliance` or `admin` role. The fraud queue and rule editor screens come with the Ops console (M14.C4).
 
 ## Notifications and Live Updates
@@ -439,7 +461,8 @@ must run in Development.
 | S3 | Double-tap on slow 3G: one transfer sent several times with one key | one transfer, one debit |
 | S4 | Race on the last Rs. 1,000: 50 transfers at once from one wallet | exactly as many as the balance covers, never below zero (the fraud velocity rule is paused for the run) |
 | S5 | HBL down for 45 s | transfers queue and all complete afterwards, each settled once |
-| S6 | SIM-swap ring: new phones drain accounts into mules | victims and mules frozen, alerts within 2 s |
+| S6 | SIM-swap ring: swapped SIMs, new phones and the victims' texts, draining into mules | Rs. 0 reaches the mules, no texted code accepted, face checks fail, "This wasn't me" freezes within 2 s, mules frozen |
+| S6b | Genuine phone change: duplicate SIM, new phone | every payment goes through by the old phone or a face check, none by text, nobody frozen |
 | S7 | Kafka stopped for a minute while money moves | nothing lost, every transfer completes, everyone told |
 | S8 | End-of-day reconciliation with planted mismatches | every break found and classified as in the answer key |
 

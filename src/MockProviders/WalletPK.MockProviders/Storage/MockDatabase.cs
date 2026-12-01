@@ -83,6 +83,20 @@ public sealed class MockDatabase(NpgsqlDataSource dataSource)
             updated_at     timestamptz NOT NULL
         );
 
+        -- SIM changes the networks know of (a duplicate SIM, a port): the SIM-swap API reports the latest.
+        CREATE TABLE IF NOT EXISTS mock.sim_changes (
+            msisdn      text PRIMARY KEY,
+            changed_at  timestamptz NOT NULL
+        );
+
+        -- Face-check answers planted for a CNIC (the mock cannot see faces: scenario S6 says who is in front of
+        -- the camera). Until the time passes; without one a live selfie matches.
+        CREATE TABLE IF NOT EXISTS mock.face_outcomes (
+            cnic      text PRIMARY KEY,
+            result    text NOT NULL,
+            until_at  timestamptz NOT NULL
+        );
+
         -- Mismatches to plant in a settlement file (scenario S8).
         CREATE TABLE IF NOT EXISTS mock.settlement_plans (
             party            text NOT NULL,

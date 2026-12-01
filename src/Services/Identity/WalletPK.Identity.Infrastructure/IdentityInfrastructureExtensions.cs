@@ -17,6 +17,7 @@ using WalletPK.Identity.Application.Otp;
 using WalletPK.Identity.Application.Registration;
 using WalletPK.Identity.Infrastructure.Health;
 using WalletPK.Identity.Infrastructure.Nadra;
+using WalletPK.Identity.Infrastructure.Telcos;
 using WalletPK.Identity.Infrastructure.Persistence;
 using WalletPK.Identity.Infrastructure.Persistence.Outbox;
 using WalletPK.Identity.Infrastructure.Redis;
@@ -74,6 +75,12 @@ public static class IdentityInfrastructureExtensions
                 "Jwt:SigningKeyPath is required (or Jwt:CreateSigningKeyIfMissing for development).")
             .ValidateOnStart();
 
+        services.AddOptions<StepUpOptions>()
+            .BindConfiguration(StepUpOptions.SectionName)
+            .Validate(options => options.IsValid(), "StepUp: SimSwapWindowHours 1-720, ApprovalMinutes 1-60, FaceChecksPerHour 1-50.")
+            .ValidateOnStart();
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<StepUpOptions>>().Value);
+
         services.AddOptions<LimitsOptions>()
             .BindConfiguration(LimitsOptions.SectionName)
             .Validate(options => options.IsValid(), "Limits: each tier needs PerTransaction <= Daily <= Monthly, and higher tiers may not be lower.")
@@ -124,6 +131,7 @@ public static class IdentityInfrastructureExtensions
         services.AddSingleton<IRegistrationTokenStore, RedisRegistrationTokenStore>();
         services.AddSingleton<IDeviceChallengeStore, RedisDeviceChallengeStore>();
         services.AddSingleton<ILimitUsageStore, RedisLimitUsageStore>();
+        services.AddSingleton<IStepUpApprovalStore, RedisStepUpApprovalStore>();
 
         // ---- Security and messaging ----
         services.AddSingleton<IMpinHasher, Argon2MpinHasher>();
@@ -135,6 +143,7 @@ public static class IdentityInfrastructureExtensions
         services.AddSingleton<IFieldEncryptor, AesGcmFieldEncryptor>();
         services.AddSingleton<IBlindIndex, HmacBlindIndex>();
         AddNadra(services);
+        AddSimSwap(services);
         services.TryAddSingleton(TimeProvider.System);
 
         // ---- Use cases ----
@@ -151,6 +160,7 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<ListDevicesHandler>();
         services.AddScoped<RevokeDeviceHandler>();
         services.AddScoped<PaymentStepUpHandler>();
+        services.AddScoped<StepUpService>();
         services.AddScoped<ConfirmMpinHandler>();
         services.AddScoped<SubmitKycHandler>();
         services.AddScoped<GetKycStatusHandler>();
@@ -222,6 +232,36 @@ public static class IdentityInfrastructureExtensions
             provider.GetRequiredService<IOptions<NadraOptions>>().Value.UsesHttp
                 ? provider.GetRequiredService<HttpNadraClient>()
                 : provider.GetRequiredService<SimulatedNadraClient>());
+        services.AddTransient<INadraFaceClient>(provider =>
+            provider.GetRequiredService<IOptions<NadraOptions>>().Value.UsesHttp
+                ? provider.GetRequiredService<HttpNadraClient>()
+                : provider.GetRequiredService<SimulatedNadraClient>());
+    }
+
+    /// <summary>The networks' SIM-swap API: the in-process stand-in by default, or the mock networks over HTTP (SimSwap:Mode = Http, M10.F4).</summary>
+    private static void AddSimSwap(IServiceCollection services)
+    {
+        services.AddOptions<SimSwapOptions>()
+            .BindConfiguration(SimSwapOptions.SectionName)
+            .Validate(options => options.IsValid(), "SimSwap: Mode is Simulated or Http; Http needs BaseUrl and ApiKey; TimeoutSeconds 1-30.")
+            .ValidateOnStart();
+
+        services.AddSingleton<SimulatedSimSwapClient>();
+        services.AddHttpClient<HttpSimSwapClient>((provider, client) =>
+        {
+            var options = provider.GetRequiredService<IOptions<SimSwapOptions>>().Value;
+            if (options.UsesHttp)
+            {
+                client.BaseAddress = new Uri(options.BaseUrl.EndsWith('/') ? options.BaseUrl : options.BaseUrl + "/");
+                client.DefaultRequestHeaders.Add("X-Api-Key", options.ApiKey);
+            }
+
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        });
+        services.AddTransient<ISimSwapClient>(provider =>
+            provider.GetRequiredService<IOptions<SimSwapOptions>>().Value.UsesHttp
+                ? provider.GetRequiredService<HttpSimSwapClient>()
+                : provider.GetRequiredService<SimulatedSimSwapClient>());
     }
 
     private static string RequiredConnectionString(IServiceProvider provider, string name)

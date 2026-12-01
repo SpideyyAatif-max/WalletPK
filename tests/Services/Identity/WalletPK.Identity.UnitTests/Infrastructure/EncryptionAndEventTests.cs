@@ -140,7 +140,7 @@ public class EncryptionAndEventTests
             IdentityIntegrationEvents.FromDomainEvent(new KycUpgraded(userId, KycTier.L0, KycTier.L1, _now))!,
             correlationId: "corr-1");
 
-        registry.EventTypes.Count.ShouldBe(4);
+        registry.EventTypes.Count.ShouldBe(6, "user registered, device bound and reported, KYC upgraded, step-up confirmed and approval requested");
         envelope.EventType.ShouldBe("identity.kyc_upgraded");
         envelope.Topic.ShouldBe(KafkaTopics.IdentityEvents);
         envelope.PartitionKey.ShouldBe(userId.ToString());

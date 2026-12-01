@@ -48,9 +48,17 @@ namespace WalletPK.Identity.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("name");
 
+                    b.Property<DateTimeOffset?>("ReportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reported_at");
+
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at");
+
+                    b.Property<DateTimeOffset?>("SimChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sim_changed_at");
 
                     b.Property<string>("Status")
                         .IsRequired()

@@ -79,6 +79,8 @@ public static class MockProvidersExtensions
         app.MapBillerEndpoints();
         app.MapTelcoEndpoints();
         app.MapNadraEndpoints();
+        app.MapFaceEndpoints();
+        app.MapSimSwapEndpoints();
         app.MapSettlementEndpoints();
         app.MapMessagingEndpoints();
         return app;

@@ -17,6 +17,7 @@ public sealed record MpinConfirmationResult(string ConfirmationToken, DateTimeOf
 /// </summary>
 public sealed class ConfirmMpinHandler(
     IUserRepository users,
+    IDeviceRepository devices,
     IUnitOfWork unitOfWork,
     IMpinHasher mpinHasher,
     IMpinConfirmationIssuer issuer,
@@ -48,6 +49,13 @@ public sealed class ConfirmMpinHandler(
         if (allowed.IsFailure)
         {
             return allowed.Error;
+        }
+
+        // A phone removed or reported since it signed in keeps a valid access token for a few minutes: it
+        // must not confirm payments with it (M10.F5).
+        if (await devices.GetByIdAsync(device, cancellationToken) is not { IsTrusted: true } trusted || trusted.UserId != userId)
+        {
+            return AccountErrors.DeviceNotTrusted;
         }
 
         if (string.IsNullOrEmpty(mpin) || !await mpinHasher.VerifyAsync(mpin, user.MpinHash, cancellationToken))

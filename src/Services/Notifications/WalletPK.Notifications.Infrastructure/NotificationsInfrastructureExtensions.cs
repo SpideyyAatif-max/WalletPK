@@ -83,6 +83,7 @@ public static class NotificationsInfrastructureExtensions
 
         services.AddIntegrationEventHandler<UserRegistered, NotificationEventHandlers>();
         services.AddIntegrationEventHandler<DeviceBound, NotificationEventHandlers>();
+        services.AddIntegrationEventHandler<StepUpApprovalRequested, NotificationEventHandlers>();
         services.AddIntegrationEventHandler<KycUpgraded, NotificationEventHandlers>();
         services.AddIntegrationEventHandler<WalletOpened, NotificationEventHandlers>();
         services.AddIntegrationEventHandler<WalletEntryPosted, NotificationEventHandlers>();

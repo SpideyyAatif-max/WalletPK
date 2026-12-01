@@ -184,11 +184,28 @@
       "boundAt": "date-time",
       "coolingOffUntil": "date-time?",
       "deviceId": "uuid",
+      "deviceName": "string?",
       "eventId": "uuid",
       "occurredAt": "date-time",
+      "simChangedAt": "date-time?",
       "userId": "uuid"
     },
     "name": "identity.device_bound",
+    "topic": "identity.events",
+    "version": 1
+  },
+  "identity.device_reported": {
+    "clrType": "WalletPK.Contracts.Identity.DeviceReported",
+    "fields": {
+      "deviceId": "uuid",
+      "deviceName": "string",
+      "eventId": "uuid",
+      "occurredAt": "date-time",
+      "reportedAt": "date-time",
+      "reportedFromDeviceId": "uuid",
+      "userId": "uuid"
+    },
+    "name": "identity.device_reported",
     "topic": "identity.events",
     "version": 1
   },
@@ -212,11 +229,28 @@
       "confirmedAt": "date-time",
       "deviceId": "uuid?",
       "eventId": "uuid",
+      "method": "string?",
       "occurredAt": "date-time",
       "userId": "uuid",
       "validUntil": "date-time"
     },
     "name": "identity.payment_step_up_confirmed",
+    "topic": "identity.events",
+    "version": 1
+  },
+  "identity.step_up_approval_requested": {
+    "clrType": "WalletPK.Contracts.Identity.StepUpApprovalRequested",
+    "fields": {
+      "approvalId": "uuid",
+      "deviceId": "uuid",
+      "deviceName": "string",
+      "eventId": "uuid",
+      "expiresAt": "date-time",
+      "occurredAt": "date-time",
+      "requestedAt": "date-time",
+      "userId": "uuid"
+    },
+    "name": "identity.step_up_approval_requested",
     "topic": "identity.events",
     "version": 1
   },

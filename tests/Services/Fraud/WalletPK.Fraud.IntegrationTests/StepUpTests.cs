@@ -34,7 +34,7 @@ public class StepUpTests(FraudFactory factory)
         var confirmed = await factory.ScoreAsync(user, 3_000_000, NewNumber(), transactionId: transactionId);
         confirmed.Action.ShouldBe(RiskAction.Allow);
         confirmed.Rules.ShouldBe(["new-recipient-large"]);
-        confirmed.Reason.ShouldBe("Confirmed with a one-time code.");
+        confirmed.Reason.ShouldBe("Confirmed by the user (a code, another phone or a face check).");
 
         // A retry of the same payment keeps its answer; the next large one needs a new code.
         (await factory.ScoreAsync(user, 3_000_000, NewNumber(), transactionId: transactionId)).Action.ShouldBe(RiskAction.Allow);

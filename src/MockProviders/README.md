@@ -64,6 +64,13 @@ Every valid consumer number has a bill, fixed for the month. Bills are issued on
 | `GET /telcos`, `GET /telcos/{code}/bundles` | Jazz (0300–0309, 0320–0329), Zong (0310–0319), Telenor (0340–0349), Ufone (0330–0339) |
 | `POST /telcos/{code}/topups` | `{topUpId, msisdn, amountPaisa}` (whole rupees, Rs. 20–5,000) or `{topUpId, msisdn, bundleCode}` |
 | `GET /telcos/{code}/topups/{topUpId}` | Status |
+| `POST /telcos/sim-swap/retrieve-date` | `{phoneNumber}` → `{latestSimChange}` (null if never). Shaped like the CAMARA SIM Swap API the networks offer (M10.F4) |
+| `POST /telcos/sim-swap/check` | `{phoneNumber, maxAge}` (hours, 1–2400) → `{swapped}` |
+
+SIM changes are recorded with `PUT /admin/telcos/sim-changes/{msisdn}` `{changedAt?}` (default now) and cleared
+with `DELETE`. Faults use the provider `telco:{code}` of the number's network, operation `lookup`. Identity asks
+here when a phone is added and before each step-up (`SimSwap:Mode` `Http` in docker compose); if the network
+does not answer it carries on without the signal.
 
 ### NADRA (M5.5)
 
@@ -73,6 +80,14 @@ are checked strictly (name similarity ≥ 0.85, ignoring case, word order and th
 exact date of birth). Any other CNIC verifies (switch off with `Nadra:VerifyUnknownCitizens`).
 Identity calls this service when `Nadra:Mode` is `Http` (as in docker compose); otherwise it uses its
 built-in stand-in with the same test prefixes.
+
+**Face check (M10.F3).** `POST /nadra/v1/face-verifications` `{cnic, frames}` → `{result: Match | NoMatch |
+LivenessFailed, reference}`. `frames` are 3 to 10 camera pictures (base64 or data URLs, up to 512 KB each)
+taken while the customer follows the prompts. The stand-in cannot see faces: it calls it live when at least two
+frames differ (a held-up photo gives identical frames) and a match otherwise. CNICs starting `73333` never match;
+`72222` is unavailable (503), as above. To steer one customer, `PUT /admin/nadra/faces/{cnic}`
+`{result: Match | NoMatch | LivenessFailed, minutes}` (cleared with `DELETE`); the simulator uses it for the
+fraudster's failed face checks in S6.
 
 ### Settlement files (M5.6)
 
@@ -95,6 +110,7 @@ A bank's file lists the Raast transfers it settled, a biller's the bills paid, a
 | Biller | consumer number ends `0000` / `1111` / `2222` | No such consumer / already paid / disconnected (payment refused) |
 | Telco | number ends `0000` | Inactive |
 | NADRA | CNIC starts `70000` / `71111` / `72222` | NotFound / Mismatch / 503 unavailable |
+| NADRA face check | CNIC starts `73333`; all frames identical | NoMatch; LivenessFailed |
 
 ## Control API
 

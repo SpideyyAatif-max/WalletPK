@@ -389,7 +389,7 @@ public sealed class RiskPolicy(int reviewAt = 60, int blockAt = 90, int stepUpAt
     public static RiskResult Confirmed(RiskResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        return result.Action == RiskAction.StepUp ? result with { Action = RiskAction.Allow, Reason = "Confirmed with a one-time code." } : result;
+        return result.Action == RiskAction.StepUp ? result with { Action = RiskAction.Allow, Reason = "Confirmed by the user (a code, another phone or a face check)." } : result;
     }
 
     /// <summary>The hour (0-23) in Pakistan for an instant.</summary>

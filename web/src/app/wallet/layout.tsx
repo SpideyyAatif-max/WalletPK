@@ -1,9 +1,11 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { History, Home, LayoutDashboard, Loader2, LogOut, Receipt, ScanLine, Send, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ApprovalPrompt, approvalKeys } from "@/components/approval-prompt";
 import { Brand } from "@/components/brand";
 import { NotificationBell } from "@/components/notification-bell";
 import { useToast } from "@/components/toast";
@@ -52,6 +54,7 @@ export default function WalletLayout({ children }: { children: ReactNode }) {
 function WalletShell({ children, phoneNumber, staff, onLogout }: { children: ReactNode; phoneNumber: string | null; staff: boolean; onLogout: () => Promise<void> }) {
   const pathname = usePathname();
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [fresh, setFresh] = useState<Set<number>>(new Set());
 
   const onEntry = useCallback(
@@ -69,8 +72,10 @@ function WalletShell({ children, phoneNumber, staff, onLogout }: { children: Rea
   const onNotification = useCallback(
     (live: LiveNotification) => {
       if (worthAToast(live.notification)) toast(live.notification.title, live.notification.body);
+      // A new phone asks this one to approve a payment (M10.F2): show the question now, not at the next poll.
+      if (live.notification.template === "step_up_approval") void queryClient.invalidateQueries({ queryKey: approvalKeys.pending });
     },
-    [toast],
+    [toast, queryClient],
   );
   const live = useWalletHub(onEntry, onNotification);
   const context = useMemo(() => ({ live, freshSequences: fresh }), [live, fresh]);
@@ -93,7 +98,10 @@ function WalletShell({ children, phoneNumber, staff, onLogout }: { children: Rea
             </button>
           </div>
         </header>
-        <main className="flex-1 px-5 pb-28">{children}</main>
+        <main className="flex-1 px-5 pb-28">
+          <ApprovalPrompt />
+          {children}
+        </main>
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-100 bg-white/95 backdrop-blur">
           <ul className="mx-auto flex max-w-md">
             {nav.map(({ href, label, icon: Icon }) => {

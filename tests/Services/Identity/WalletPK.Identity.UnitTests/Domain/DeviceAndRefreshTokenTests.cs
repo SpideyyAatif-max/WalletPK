@@ -49,6 +49,40 @@ public class DeviceAndRefreshTokenTests
     }
 
     [Fact]
+    public void Only_a_trusted_phone_past_its_cooling_off_is_established()
+    {
+        var first = Device.Trust(_user, "install-0000000004", "First phone", _now, null);
+        var second = Device.Trust(_user, "install-0000000005", "New phone", _now, TimeSpan.FromHours(24));
+
+        first.IsEstablished(_now).ShouldBeTrue();
+        second.IsEstablished(_now.AddHours(23)).ShouldBeFalse();
+        second.IsEstablished(_now.AddHours(24)).ShouldBeTrue();
+
+        first.Revoke(_now);
+        first.IsEstablished(_now).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_reported_phone_is_removed_announced_once_and_never_trusted_again()
+    {
+        var mine = Device.Trust(_user, "install-0000000006", "My phone", _now, null);
+        var theirs = Device.Trust(_user, "install-0000000007", "Not mine", _now, TimeSpan.FromHours(24), simChangedAt: _now.AddHours(-1));
+        theirs.ClearDomainEvents();
+
+        theirs.Report(mine.Id, _now.AddMinutes(5));
+        theirs.Report(mine.Id, _now.AddMinutes(6));
+
+        theirs.IsTrusted.ShouldBeFalse();
+        theirs.ReportedAt.ShouldBe(_now.AddMinutes(5));
+        var reported = theirs.DomainEvents.OfType<DeviceReported>().ShouldHaveSingleItem();
+        reported.ReportedFrom.ShouldBe(mine.Id);
+        reported.Name.ShouldBe("Not mine");
+
+        theirs.TrustAgain("Not mine", _now.AddDays(2), null).Error.ShouldBe(DeviceErrors.Reported);
+        theirs.IsTrusted.ShouldBeFalse();
+    }
+
+    [Fact]
     public void A_refresh_token_is_active_until_consumed_revoked_or_expired()
     {
         var token = RefreshToken.Issue(_user, DeviceId.New(), Guid.NewGuid(), "hash-1", _now, TimeSpan.FromDays(30));

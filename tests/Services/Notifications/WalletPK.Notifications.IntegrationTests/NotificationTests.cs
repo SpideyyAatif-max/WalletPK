@@ -1,4 +1,5 @@
 using System.Net;
+using WalletPK.Contracts.Identity;
 using System.Net.Http.Json;
 using System.Text.Json;
 using WalletPK.Contracts.Fraud;
@@ -148,6 +149,32 @@ public class NotificationTests(NotificationsFactory factory)
         texts[0].GetProperty("text").GetString()!.ShouldStartWith("WalletPK: To protect your money");
         var emails = await WaitAsync(() => factory.Providers.EmailsToAsync(email), list => list.Count >= 1, "the security email");
         emails.ShouldHaveSingleItem().GetProperty("subject").GetString().ShouldBe("WalletPK: Your wallet is on hold");
+    }
+
+    [Fact]
+    public async Task A_new_phone_is_announced_in_the_app_and_by_email_never_by_text_and_asks_the_other_phones_to_approve()
+    {
+        var customer = await factory.CustomerAsync();
+        var email = $"user{Random.Shared.Next(100_000, 999_999)}@example.pk";
+        using var client = factory.ClientFor(customer.Id);
+        using (var settings = await client.PutAsJsonAsync(new Uri("/api/notifications/settings", UriKind.Relative), new { smsEnabled = true, emailEnabled = true, email }, Cancel))
+        {
+            settings.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var phone = Guid.NewGuid();
+        await factory.PublishAsync(new DeviceBound(customer.Id, phone, now.AddHours(24), now, now.AddHours(-1), "Galaxy A15"));
+        var announced = await client.NotificationAsync("new_device");
+        announced.GetProperty("body").GetString()!.ShouldStartWith("Galaxy A15 signed in");
+        (await WaitAsync(() => factory.Providers.EmailsToAsync(email), list => list.Count >= 1, "the new-phone email")).ShouldHaveSingleItem();
+
+        await factory.PublishAsync(new StepUpApprovalRequested(customer.Id, Guid.NewGuid(), phone, "Galaxy A15", now, now.AddMinutes(5)));
+        var approval = await client.NotificationAsync("step_up_approval");
+        approval.GetProperty("body").GetString()!.ShouldContain("within 5 minutes");
+
+        await Task.Delay(1000, Cancel);
+        (await factory.Providers.TextsToAsync(customer.Phone)).Count.ShouldBe(1, "only the welcome: after a SIM swap a text would warn the fraudster, not the customer");
     }
 
     [Fact]

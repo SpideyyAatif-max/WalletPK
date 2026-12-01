@@ -111,8 +111,11 @@ export function queriesFor(update: PaymentUpdate): QueryKey[] {
   }
 }
 
-/** Notifications not worth a pop-up: the user just did these themselves. */
-const quiet = new Set(["money_sent", "wallet_debited"]);
+/**
+ * Notifications not worth a pop-up: the user just did these themselves, or the screen already shows them (an
+ * approval request appears as a banner on the phones that may answer it, and must not pop up on the phone asking).
+ */
+const quiet = new Set(["money_sent", "wallet_debited", "step_up_approval"]);
 
 export function worthAToast(notification: AppNotification): boolean {
   return !quiet.has(notification.template);

@@ -15,6 +15,7 @@ public sealed class VerifyDeviceHandler(
     IDeviceRepository devices,
     IUnitOfWork unitOfWork,
     OtpService otp,
+    ISimSwapClient simSwap,
     SessionIssuer sessions,
     AuthOptions options,
     TimeProvider timeProvider)
@@ -62,14 +63,22 @@ public sealed class VerifyDeviceHandler(
             : null;
 
         var device = await devices.GetByInstallationAsync(user.Id, challenge.InstallationId, cancellationToken);
+
+        // Ask the network whether the number just moved to a new SIM (M10.F4): with a new phone, that is how a
+        // SIM swap looks, and the Fraud service and the step-up both need to know.
+        var simChangedAt = device is { IsTrusted: true } ? device.SimChangedAt : await simSwap.LatestSimChangeAsync(user.PhoneNumber, cancellationToken);
         if (device is null)
         {
-            device = Device.Trust(user.Id, challenge.InstallationId, challenge.DeviceName, now, coolingOff);
+            device = Device.Trust(user.Id, challenge.InstallationId, challenge.DeviceName, now, coolingOff, simChangedAt);
             devices.Add(device);
         }
         else if (!device.IsTrusted)
         {
-            device.TrustAgain(challenge.DeviceName, now, coolingOff);
+            var trusted = device.TrustAgain(challenge.DeviceName, now, coolingOff, simChangedAt);
+            if (trusted.IsFailure)
+            {
+                return trusted.Error;
+            }
         }
         else
         {

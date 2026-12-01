@@ -20,6 +20,9 @@ public sealed class VirtualUser
 
     public string City { get; set; } = "";
 
+    /// <summary>The CNIC verified at sign-up (scenarios S6 and S6b plant NADRA's face answer for it).</summary>
+    public string? Cnic { get; set; }
+
     /// <summary>The phone's installation ID (its trusted device).</summary>
     public string InstallationId { get; set; } = "";
 

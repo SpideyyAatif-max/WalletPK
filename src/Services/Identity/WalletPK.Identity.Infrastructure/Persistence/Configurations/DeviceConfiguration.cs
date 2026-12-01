@@ -39,6 +39,8 @@ internal sealed class DeviceConfiguration : IEntityTypeConfiguration<Device>
         builder.Property(device => device.LastSeenAt);
         builder.Property(device => device.CoolingOffUntil);
         builder.Property(device => device.RevokedAt);
+        builder.Property(device => device.SimChangedAt);
+        builder.Property(device => device.ReportedAt);
 
         builder.Property(device => device.Version).IsRowVersion();
 

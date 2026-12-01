@@ -15,9 +15,10 @@ namespace WalletPK.Fraud.Infrastructure;
 /// trusted and stepped-up payments confirmed (identity.events), whose wallet number is whose and who paid whom (ledger.events), and the
 /// Ledger's confirmation of a freeze (ledger.replies).
 /// </summary>
-internal sealed class FraudEventHandlers(IFeatureStore features, RingQueue rings, FraudDbContext db) :
+internal sealed class FraudEventHandlers(IFeatureStore features, RingQueue rings, FraudDbContext db, TakeoverService takeovers) :
     IIntegrationEventHandler<UserRegistered>,
     IIntegrationEventHandler<DeviceBound>,
+    IIntegrationEventHandler<DeviceReported>,
     IIntegrationEventHandler<PaymentStepUpConfirmed>,
     IIntegrationEventHandler<WalletOpened>,
     IIntegrationEventHandler<WalletEntryPosted>,
@@ -32,10 +33,17 @@ internal sealed class FraudEventHandlers(IFeatureStore features, RingQueue rings
     public Task HandleAsync(DeviceBound integrationEvent, EventContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
-        return features.SetDeviceAsync(integrationEvent.UserId, integrationEvent.DeviceId, integrationEvent.BoundAt, integrationEvent.CoolingOffUntil);
+        return features.SetDeviceAsync(integrationEvent.UserId, integrationEvent.DeviceId, integrationEvent.BoundAt, integrationEvent.CoolingOffUntil, integrationEvent.SimChangedAt);
     }
 
-    /// <summary>The user confirmed a stepped-up payment with a one-time code: their next one from that device goes through.</summary>
+    /// <summary>"This wasn't me" (M10.F5): freeze, alert, and look again at the wallets the phone tried to pay.</summary>
+    public Task HandleAsync(DeviceReported integrationEvent, EventContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+        return takeovers.ReportedAsync(integrationEvent.UserId, integrationEvent.DeviceName, integrationEvent.ReportedAt, cancellationToken);
+    }
+
+    /// <summary>The user confirmed a stepped-up payment (a code, another phone, a face check): their next one from that device goes through.</summary>
     public Task HandleAsync(PaymentStepUpConfirmed integrationEvent, EventContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);

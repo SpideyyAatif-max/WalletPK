@@ -9,6 +9,7 @@ public static class TemplateCatalog
 {
     public const string Welcome = "welcome";
     public const string NewDevice = "new_device";
+    public const string StepUpApproval = "step_up_approval";
     public const string KycUpgraded = "kyc_upgraded";
     public const string MoneyReceived = "money_received";
     public const string MoneySent = "money_sent";
@@ -35,9 +36,16 @@ public static class TemplateCatalog
             new("Welcome to WalletPK", "Your wallet is ready. Your wallet number is your mobile number, {phone}."),
             new("WalletPK میں خوش آمدید", "آپ کا والٹ تیار ہے۔ آپ کا والٹ نمبر آپ کا موبائل نمبر {phone} ہے۔")),
 
-        new(NewDevice, Categories.Security, Everywhere, true,
-            new("New device signed in", "A new device signed in to your account on {at}. Payments from it are limited until {until}. If this was not you, call our helpline right away."),
-            new("نئی ڈیوائس سے لاگ اِن", "{at} کو ایک نئی ڈیوائس سے آپ کے اکاؤنٹ میں لاگ اِن کیا گیا۔ {until} تک اس ڈیوائس سے ادائیگیاں محدود رہیں گی۔ اگر یہ آپ نہیں تھے تو فوراً ہماری ہیلپ لائن پر رابطہ کریں۔")),
+        // Not by SMS (M10.F5): after a SIM swap the texts go to the fraudster, who would see the warning and
+        // the victim would not. In the app (every phone signed in) and by email instead.
+        new(NewDevice, Categories.Security, Channels.InApp | Channels.Email, true,
+            new("New phone signed in", "{device} signed in to your account on {at}. Payments from it are limited until {until}. Not you? On your usual phone open Account & limits and tap \"This wasn't me\" next to it: we remove it and freeze your wallet at once."),
+            new("نئے فون سے لاگ اِن", "{at} کو {device} سے آپ کے اکاؤنٹ میں لاگ اِن کیا گیا۔ {until} تک اس فون سے ادائیگیاں محدود رہیں گی۔ اگر یہ آپ نہیں تھے تو اپنے پرانے فون پر اکاؤنٹ اور حدیں کھولیں اور اس کے ساتھ \"یہ میں نہیں تھا\" دبائیں: ہم اسے فوراً ہٹا دیں گے اور آپ کا والٹ منجمد کر دیں گے۔")),
+
+        // Shown on the user's other phones, which may answer it (M10.F2).
+        new(StepUpApproval, Categories.Security, Channels.InApp, true,
+            new("Approve a payment?", "{device} wants to make a payment from your wallet. If that is you, approve it on this phone within {minutes} minutes. If not, tap \"This wasn't me\"."),
+            new("ادائیگی کی منظوری؟", "{device} آپ کے والٹ سے ادائیگی کرنا چاہتا ہے۔ اگر یہ آپ ہیں تو {minutes} منٹ کے اندر اس فون پر منظوری دیں۔ اگر نہیں تو \"یہ میں نہیں تھا\" دبائیں۔")),
 
         new(KycUpgraded, Categories.Account, Channels.InApp | Channels.Email, false,
             new("Account upgraded", "Your account is now {tier}. Your new limits apply from now on."),

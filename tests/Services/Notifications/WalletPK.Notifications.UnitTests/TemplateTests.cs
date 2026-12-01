@@ -30,13 +30,17 @@ public class TemplateTests
     }
 
     [Fact]
-    public void Security_messages_go_by_SMS_and_email_and_there_is_one_template_per_key()
+    public void Security_messages_always_go_out_and_there_is_one_template_per_key()
     {
         TemplateCatalog.All.Select(template => template.Key).ShouldBeUnique();
         TemplateCatalog.All.Where(template => template.Security).Select(template => template.Key)
-            .ShouldBe([TemplateCatalog.NewDevice, TemplateCatalog.AccountFrozen, TemplateCatalog.AccountUnfrozen], ignoreOrder: true);
-        TemplateCatalog.All.Where(template => template.Security)
-            .ShouldAllBe(template => template.Channels == (Channels.InApp | Channels.Sms | Channels.Email));
+            .ShouldBe([TemplateCatalog.NewDevice, TemplateCatalog.StepUpApproval, TemplateCatalog.AccountFrozen, TemplateCatalog.AccountUnfrozen], ignoreOrder: true);
+        TemplateCatalog.Get(TemplateCatalog.AccountFrozen).Channels.ShouldBe(Channels.InApp | Channels.Sms | Channels.Email);
+
+        // M10.F5: a SIM swap sends the texts to the fraudster, so the new-phone warning must reach the customer
+        // elsewhere (their other phones, their email), and the approval question only their other phones.
+        TemplateCatalog.Get(TemplateCatalog.NewDevice).Channels.ShouldBe(Channels.InApp | Channels.Email);
+        TemplateCatalog.Get(TemplateCatalog.StepUpApproval).Channels.ShouldBe(Channels.InApp);
     }
 
     [Fact]
@@ -117,11 +121,12 @@ public class RendererTests
 
         var device = new Dictionary<string, string>
         {
+            ["device"] = "Galaxy A15",
             ["at"] = MessageRenderer.DateTime(new DateTimeOffset(2026, 11, 21, 19, 5, 0, TimeSpan.Zero)),
             ["until"] = MessageRenderer.DateTime(new DateTimeOffset(2026, 11, 22, 19, 5, 0, TimeSpan.Zero)),
         };
         MessageRenderer.Render(TemplateCatalog.Get(TemplateCatalog.NewDevice), Languages.English, device).Body
-            .ShouldStartWith("A new device signed in to your account on 22 Nov 2026, 00:05. Payments from it are limited until 23 Nov 2026, 00:05.");
+            .ShouldStartWith("Galaxy A15 signed in to your account on 22 Nov 2026, 00:05. Payments from it are limited until 23 Nov 2026, 00:05.");
     }
 
     [Fact]

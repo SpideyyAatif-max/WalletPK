@@ -48,8 +48,9 @@ public sealed partial class Platform(IGateway gateway, TimeProvider timeProvider
             new { registrationToken = ticket.String("registrationToken"), mpin = user.Mpin, confirmMpin = user.Mpin }), cancellationToken, "set the MPIN");
 
         var session = await LogInAsync(user, user.InstallationId, cancellationToken);
+        user.Cnic = TestData.Cnic(random);
         var kyc = await SendAsync(session, HttpMethod.Post, "/api/identity/kyc",
-            new { cnic = TestData.Cnic(random), fullName = user.Name, dateOfBirth = TestData.DateOfBirth(random) }, cancellationToken: cancellationToken);
+            new { cnic = user.Cnic, fullName = user.Name, dateOfBirth = TestData.DateOfBirth(random) }, cancellationToken: cancellationToken);
         if (!kyc.Ok)
         {
             throw new PlatformException($"KYC was refused: {kyc}.");

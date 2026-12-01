@@ -32,11 +32,15 @@ public static class IdentityIntegrationEvents
             UserRegistered registered => new IdentityContracts.UserRegistered(
                 registered.UserId.Value, registered.PhoneNumber, KycTier.L0.ToString(), registered.RegisteredAt),
             DeviceTrusted trusted => new IdentityContracts.DeviceBound(
-                trusted.UserId.Value, trusted.DeviceId.Value, trusted.CoolingOffUntil, trusted.TrustedAt),
+                trusted.UserId.Value, trusted.DeviceId.Value, trusted.CoolingOffUntil, trusted.TrustedAt, trusted.SimChangedAt, trusted.Name),
+            DeviceReported reported => new IdentityContracts.DeviceReported(
+                reported.UserId.Value, reported.DeviceId.Value, reported.Name, reported.ReportedFrom.Value, reported.ReportedAt),
             KycUpgraded upgraded => new IdentityContracts.KycUpgraded(
                 upgraded.UserId.Value, upgraded.PreviousTier.ToString(), upgraded.NewTier.ToString(), upgraded.UpgradedAt),
             PaymentStepUpConfirmed confirmed => new IdentityContracts.PaymentStepUpConfirmed(
-                confirmed.UserId.Value, confirmed.DeviceId, confirmed.ConfirmedAt, confirmed.ValidUntil),
+                confirmed.UserId.Value, confirmed.DeviceId, confirmed.ConfirmedAt, confirmed.ValidUntil, confirmed.Method),
+            StepUpApprovalRequested requested => new IdentityContracts.StepUpApprovalRequested(
+                requested.UserId.Value, requested.ApprovalId, requested.DeviceId, requested.DeviceName, requested.RequestedAt, requested.ExpiresAt),
             _ => null,
         };
 

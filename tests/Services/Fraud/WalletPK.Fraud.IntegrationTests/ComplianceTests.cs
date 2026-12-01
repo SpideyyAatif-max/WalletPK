@@ -34,7 +34,7 @@ public class ComplianceTests(FraudFactory factory)
 
         var rules = await GetAsync(compliance, "/api/fraud/rules");
         rules.EnumerateArray().Where(rule => rule.GetProperty("builtIn").GetBoolean()).Select(rule => rule.GetProperty("id").GetString())
-            .ShouldBe(["mule-fan-in", "new-device-large", "new-recipient-large", "odd-hours-large", "repeat-after-flag", "sim-swap-drain", "velocity-burst"], ignoreOrder: true);
+            .ShouldBe(["mule-fan-in", "new-device-large", "new-recipient-large", "odd-hours-large", "repeat-after-flag", "sim-swap-drain", "sim-swap-new-phone", "device-just-added", "velocity-burst"], ignoreOrder: true);
 
         var features = await GetAsync(compliance, "/api/fraud/features");
         features.EnumerateArray().Select(feature => feature.GetProperty("name").GetString()).ShouldContain("count_60s");

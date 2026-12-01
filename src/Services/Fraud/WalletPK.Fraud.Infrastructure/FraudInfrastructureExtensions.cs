@@ -55,6 +55,7 @@ public static class FraudInfrastructureExtensions
         services.AddKafkaConsumer(ConsumerGroup, KafkaTopics.IdentityEvents, KafkaTopics.LedgerEvents, KafkaTopics.LedgerReplies);
         services.AddIntegrationEventHandler<UserRegistered, FraudEventHandlers>();
         services.AddIntegrationEventHandler<DeviceBound, FraudEventHandlers>();
+        services.AddIntegrationEventHandler<DeviceReported, FraudEventHandlers>();
         services.AddIntegrationEventHandler<PaymentStepUpConfirmed, FraudEventHandlers>();
         services.AddIntegrationEventHandler<WalletOpened, FraudEventHandlers>();
         services.AddIntegrationEventHandler<WalletEntryPosted, FraudEventHandlers>();
@@ -83,6 +84,7 @@ public static class FraudInfrastructureExtensions
         services.AddScoped<AlertService>();
         services.AddScoped<AccountService>();
         services.AddScoped<RingDetector>();
+        services.AddScoped<TakeoverService>();
         services.AddScoped<CaseService>();
         services.AddScoped<RuleService>();
         services.AddScoped<AuditService>();

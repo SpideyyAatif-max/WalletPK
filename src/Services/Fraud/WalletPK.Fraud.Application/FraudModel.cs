@@ -162,7 +162,12 @@ public sealed record ScoreInput(Guid TransactionId, Guid UserId, string? DeviceI
 /// <param name="RecipientKnown">The user has paid this recipient before.</param>
 /// <param name="RecipientSenders1h">Other users who paid this recipient in the last hour (this user not counted).</param>
 /// <param name="FlaggedRecently">One of the user's payments was held or blocked for risk in the last hour.</param>
-/// <param name="StepUpConfirmed">The user confirmed a payment from this device with a one-time code, not yet used.</param>
+/// <param name="StepUpConfirmed">The user confirmed a payment from this device (a code, another phone, a face check), not yet used.</param>
+/// <param name="SimChangedAt">When the user's number last moved to a new SIM, as known when this device was trusted.</param>
+/// <param name="DeviceUnseen">
+/// The service has not heard of this device yet although it knows the user's others: one trusted moments ago,
+/// whose announcement is still on its way (M10.F, found by S6: a fraudster paying within a second of signing in).
+/// </param>
 public sealed record FeatureSnapshot(
     IReadOnlyList<(DateTimeOffset At, long AmountPaisa)> Recent,
     DateTimeOffset? DeviceBoundAt,
@@ -171,7 +176,9 @@ public sealed record FeatureSnapshot(
     bool RecipientKnown,
     int RecipientSenders1h,
     bool FlaggedRecently,
-    bool StepUpConfirmed = false);
+    bool StepUpConfirmed = false,
+    DateTimeOffset? SimChangedAt = null,
+    bool DeviceUnseen = false);
 
 /// <summary>Port: the Redis feature windows (M10.1) and the score cache.</summary>
 public interface IFeatureStore
@@ -191,7 +198,7 @@ public interface IFeatureStore
     /// <summary>The user confirmed with a one-time code on <paramref name="deviceId"/> (or any device when null), until <paramref name="validUntil"/>.</summary>
     Task ConfirmStepUpAsync(Guid userId, Guid? deviceId, DateTimeOffset validUntil);
 
-    Task SetDeviceAsync(Guid userId, Guid deviceId, DateTimeOffset boundAt, DateTimeOffset? coolingOffUntil);
+    Task SetDeviceAsync(Guid userId, Guid deviceId, DateTimeOffset boundAt, DateTimeOffset? coolingOffUntil, DateTimeOffset? simChangedAt = null);
 
     Task SetAccountAsync(Guid userId, string? walletNumber, DateTimeOffset registeredAt);
 
@@ -210,6 +217,12 @@ public interface IFeatureStore
 
     /// <summary>True the first time it is called for <paramref name="recipient"/> within <paramref name="window"/> (one ring case per window).</summary>
     Task<bool> ClaimRingAsync(string recipient, TimeSpan window);
+
+    /// <summary>The wallets <paramref name="senderUserId"/> paid, or tried to pay, since <paramref name="since"/>.</summary>
+    Task<IReadOnlyList<string>> PayeesAsync(Guid senderUserId, DateTimeOffset since);
+
+    /// <summary>Flags the user as if a payment had been refused for risk (a takeover the user reported, M10.F5).</summary>
+    Task FlagAsync(Guid userId);
 }
 
 /// <summary>Port: the rules in force, compiled; reloaded when they change (M10.2).</summary>

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { dayKey, formatDay } from "./dates";
 import { deviceName } from "./device";
 import { readClaims } from "./jwt";
-import { needsStepUp } from "./wallet-api";
+import { reportable } from "./identity";
+import { needsStepUp, orderMethods } from "./wallet-api";
 
 describe("readClaims", () => {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -50,3 +51,30 @@ describe("needsStepUp", () => {
     expect(needsStepUp(undefined)).toBe(false);
   });
 });
+
+describe("orderMethods", () => {
+  it("offers a texted code first where allowed, then the other phone, then the camera", () => {
+    expect(orderMethods(["device", "face", "sms"])).toEqual(["sms", "device", "face"]);
+    expect(orderMethods(["face", "device"])).toEqual(["device", "face"]);
+    expect(orderMethods([])).toEqual([]);
+  });
+});
+
+describe("reportable", () => {
+  const now = Date.parse("2026-12-02T10:00:00Z");
+  const phone = (id: string, isCurrent: boolean, coolingOffUntil: string | null, status: "Trusted" | "Revoked" = "Trusted") =>
+    ({ deviceId: id, name: id, status, isCurrent, trustedAt: "2026-11-01T00:00:00Z", lastSeenAt: "2026-12-02T09:00:00Z", coolingOffUntil });
+
+  it("lets an established phone report another trusted phone, never itself", () => {
+    const old = phone("old", true, null);
+    expect(reportable(phone("new", false, "2026-12-03T00:00:00Z"), old, now)).toBe(true);
+    expect(reportable(old, old, now)).toBe(false);
+    expect(reportable(phone("gone", false, null, "Revoked"), old, now)).toBe(false);
+  });
+
+  it("does not offer it on a phone still in its cooling-off (the one a fraudster would hold)", () => {
+    const fresh = phone("new", true, "2026-12-03T00:00:00Z");
+    expect(reportable(phone("old", false, null), fresh, now)).toBe(false);
+  });
+});
+

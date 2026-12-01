@@ -43,6 +43,8 @@ public static class FeatureBuilder
             .Set(FeatureCatalog.AccountAgeHours, Hours(snapshot.RegisteredAt, now))
             .Set(FeatureCatalog.DeviceAgeHours, Hours(snapshot.DeviceBoundAt, now))
             .Set(FeatureCatalog.DeviceCoolingOff, snapshot.CoolingOffUntil > now)
+            .Set(FeatureCatalog.SimChangeHours, Hours(snapshot.SimChangedAt, now))
+            .Set(FeatureCatalog.DeviceUnseen, snapshot.DeviceUnseen)
             .Set(FeatureCatalog.RecipientKnown, input.Counterparty is null || snapshot.RecipientKnown)
             .Set(FeatureCatalog.Count60s, Count(TimeSpan.FromSeconds(60)))
             .Set(FeatureCatalog.Count1h, Count(TimeSpan.FromHours(1)))

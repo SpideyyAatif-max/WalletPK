@@ -76,6 +76,10 @@ services:
       Nadra__Mode: Http
       Nadra__BaseUrl: http://mock-providers:8080/
       Nadra__ApiKey: dev-only-provider-client-key
+      # The networks' SIM-swap API (M10.F4): a new phone right after a SIM change gets no texted step-up codes.
+      SimSwap__Mode: Http
+      SimSwap__BaseUrl: http://mock-providers:8080/
+      SimSwap__ApiKey: dev-only-provider-client-key
       Observability__SeqUrl: http://seq:5341
       Observability__OtlpTracesEndpoint: http://jaeger:4317
       Observability__OtlpMetricsEndpoint: http://prometheus:9090/api/v1/otlp/v1/metrics

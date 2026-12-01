@@ -163,13 +163,21 @@ public sealed class User : AggregateRoot<UserId>
         };
 
     /// <summary>
-    /// Records that the user confirmed a stepped-up payment with a one-time code (M10.4); the fraud engine
-    /// lets one such payment from <paramref name="deviceId"/> through within <paramref name="validFor"/>.
+    /// Records that the user confirmed a stepped-up payment (M10.4): with a texted code, by approving it on
+    /// another phone or with a face check (M10.F). The fraud engine lets one such payment from
+    /// <paramref name="deviceId"/> through within <paramref name="validFor"/>.
     /// </summary>
-    public void ConfirmPaymentStepUp(Guid? deviceId, DateTimeOffset now, TimeSpan validFor)
+    public void ConfirmPaymentStepUp(Guid? deviceId, DateTimeOffset now, TimeSpan validFor, string method = StepUpMethods.Sms)
     {
         UpdatedAt = now;
-        Raise(new PaymentStepUpConfirmed(Id, deviceId, now, now + validFor));
+        Raise(new PaymentStepUpConfirmed(Id, deviceId, now, now + validFor, method));
+    }
+
+    /// <summary>A payment on a new phone asks the user's other phones to approve it (M10.F2).</summary>
+    public void RequestStepUpApproval(Guid approvalId, Guid deviceId, string deviceName, DateTimeOffset now, DateTimeOffset expiresAt)
+    {
+        UpdatedAt = now;
+        Raise(new StepUpApprovalRequested(Id, approvalId, deviceId, deviceName, now, expiresAt));
     }
 
     /// <summary>Raises the KYC tier after verification. Tiers only go up; asking for the same or a lower tier fails.</summary>

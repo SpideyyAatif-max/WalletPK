@@ -16,6 +16,7 @@ export const identityApi = {
   submitKyc: (body: { cnic: string; fullName: string; dateOfBirth: string }) =>
     api<KycStatus>("/api/identity/kyc", { method: "POST", body }),
   limits: () => api<LimitsSummary>("/api/identity/limits"),
+  devices: () => api<DeviceSummary[]>("/api/identity/devices"),
   /** Development only: take another role (to try the operations portal); the next token carries it. */
   devRole: (role: string) => api<{ role: string }>("/api/identity/dev/role", { method: "PUT", body: { role } }),
 };
@@ -23,7 +24,30 @@ export const identityApi = {
 export const identityKeys = {
   kyc: ["identity", "kyc"] as const,
   limits: ["identity", "limits"] as const,
+  devices: ["identity", "devices"] as const,
 };
+
+/** A phone on the account, as Identity lists them (current one first or most recently used). */
+export type DeviceSummary = {
+  deviceId: string;
+  name: string;
+  status: "Trusted" | "Revoked";
+  isCurrent: boolean;
+  trustedAt: string;
+  lastSeenAt: string;
+  coolingOffUntil: string | null;
+};
+
+/** Whether the phone is still in its new-device cooling-off period. */
+export function inCoolingOff(device: DeviceSummary, now = Date.now()): boolean {
+  return device.coolingOffUntil !== null && Date.parse(device.coolingOffUntil) > now;
+}
+
+/** A phone this one may report as "not mine": another trusted phone (Identity also checks this phone is established). */
+export function reportable(device: DeviceSummary, current: DeviceSummary | undefined, now = Date.now()): boolean {
+  const established = current !== undefined && !inCoolingOff(current, now);
+  return established && !device.isCurrent && device.status === "Trusted";
+}
 
 /** "35202-1234567-1", "3520212345671" or with spaces → 13 digits, or null. */
 export function normalizeCnic(input: string): string | null {

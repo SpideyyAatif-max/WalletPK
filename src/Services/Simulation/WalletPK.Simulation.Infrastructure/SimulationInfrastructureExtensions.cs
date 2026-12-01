@@ -85,6 +85,7 @@ public static class SimulationInfrastructureExtensions
         services.AddSingleton<IScenario, LastThousand>();
         services.AddSingleton<IScenario, BankOutage>();
         services.AddSingleton<IScenario, SimSwapRing>();
+        services.AddSingleton<IScenario, GenuinePhoneChange>();
         services.AddSingleton<IScenario, BrokerCrash>();
         services.AddSingleton<IScenario, EndOfDayRecon>();
 

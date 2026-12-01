@@ -14,11 +14,32 @@ namespace WalletPK.Identity.Infrastructure.Nadra;
 /// <item><term>72222-…</term><description>NADRA unavailable (outage)</description></item>
 /// </list>
 /// </summary>
-internal sealed partial class SimulatedNadraClient(ILogger<SimulatedNadraClient> logger) : INadraClient
+/// <remarks>
+/// Face checks (M10.F3): three or more frames, at least two of them different, match, except a CNIC starting
+/// 73333 (never matches) or 72222 (NADRA unavailable).
+/// </remarks>
+internal sealed partial class SimulatedNadraClient(ILogger<SimulatedNadraClient> logger) : INadraClient, INadraFaceClient
 {
     public const string NotFoundPrefix = "70000";
     public const string MismatchPrefix = "71111";
     public const string UnavailablePrefix = "72222";
+    public const string FaceNoMatchPrefix = "73333";
+
+    public Task<FaceOutcome> VerifyFaceAsync(Cnic cnic, IReadOnlyList<string> frames, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(cnic);
+        ArgumentNullException.ThrowIfNull(frames);
+        var outcome = cnic.Value[..5] switch
+        {
+            UnavailablePrefix => FaceOutcome.Unavailable,
+            _ when frames.Count < 3 => FaceOutcome.Invalid,
+            _ when frames.Distinct(StringComparer.Ordinal).Count() < 2 => FaceOutcome.LivenessFailed,
+            FaceNoMatchPrefix => FaceOutcome.NoMatch,
+            _ => FaceOutcome.Match,
+        };
+        LogFace(logger, cnic.Masked, outcome);
+        return Task.FromResult(outcome);
+    }
 
     public Task<NadraVerification> VerifyAsync(Cnic cnic, string fullName, DateOnly dateOfBirth, CancellationToken cancellationToken)
     {
@@ -43,4 +64,7 @@ internal sealed partial class SimulatedNadraClient(ILogger<SimulatedNadraClient>
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Simulated NADRA check for {CnicMasked}: {Outcome}")]
     private static partial void LogVerification(ILogger logger, string cnicMasked, NadraOutcome outcome);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Simulated NADRA face check for {CnicMasked}: {Outcome}")]
+    private static partial void LogFace(ILogger logger, string cnicMasked, FaceOutcome outcome);
 }

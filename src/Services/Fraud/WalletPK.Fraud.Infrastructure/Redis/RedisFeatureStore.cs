@@ -28,11 +28,16 @@ internal sealed class RedisFeatureStore(IConnectionMultiplexer redis) : IFeature
 
     private static string Device(Guid userId, string deviceId) => $"fraud:device:{userId:N}:{deviceId}";
 
+    /// <summary>The user's devices the service has heard of.</summary>
+    private static string Devices(Guid userId) => $"fraud:devices:{userId:N}";
+
     private static string Account(Guid userId) => $"fraud:account:{userId:N}";
 
     private static string Owner(string walletNumber) => $"fraud:owner:{walletNumber}";
 
     private static string FanIn(string recipient) => $"fraud:fanin:{recipient}";
+
+    private static string Payees(Guid senderUserId) => $"fraud:payees:{senderUserId:N}";
 
     private static string Score(Guid transactionId) => $"fraud:score:{transactionId:N}";
 
@@ -73,7 +78,9 @@ internal sealed class RedisFeatureStore(IConnectionMultiplexer redis) : IFeature
         var senders = input.Counterparty is null ? Task.FromResult(0L) : database.SortedSetLengthAsync(FanIn(input.Counterparty), Ms(now - Hour), double.PositiveInfinity);
         var mine = input.Counterparty is null ? Task.FromResult<double?>(null) : database.SortedSetScoreAsync(FanIn(input.Counterparty), input.UserId.ToString("N"));
         var stepUp = database.KeyExistsAsync(StepUp(input.UserId, input.DeviceId));
-        await Task.WhenAll(payments, device, registered, flagged, known, senders, mine, stepUp);
+        var devices = database.SetLengthAsync(Devices(input.UserId));
+        var seen = string.IsNullOrEmpty(input.DeviceId) ? Task.FromResult(true) : database.SetContainsAsync(Devices(input.UserId), input.DeviceId);
+        await Task.WhenAll(payments, device, registered, flagged, known, senders, mine, stepUp, devices, seen);
 
         var recent = (await payments)
             .Select(entry => (At(entry.Score), long.Parse(entry.Element.ToString().Split('|')[1], CultureInfo.InvariantCulture)))
@@ -88,7 +95,9 @@ internal sealed class RedisFeatureStore(IConnectionMultiplexer redis) : IFeature
             await known,
             Math.Max(0, others),
             await flagged,
-            await stepUp);
+            await stepUp,
+            deviceFields.TryGetValue("simChangedAt", out var simChanged) && !simChanged.IsNullOrEmpty ? At((double)simChanged) : null,
+            DeviceUnseen: !await seen && await devices > 0);
     }
 
     public Task RecordAsync(ScoreInput input, RiskResult result, DateTimeOffset now, bool usedStepUp = false)
@@ -133,12 +142,21 @@ internal sealed class RedisFeatureStore(IConnectionMultiplexer redis) : IFeature
         return Task.CompletedTask;
     }
 
-    public Task SetDeviceAsync(Guid userId, Guid deviceId, DateTimeOffset boundAt, DateTimeOffset? coolingOffUntil)
+    public Task SetDeviceAsync(Guid userId, Guid deviceId, DateTimeOffset boundAt, DateTimeOffset? coolingOffUntil, DateTimeOffset? simChangedAt = null)
     {
         var key = Device(userId, deviceId.ToString());
         var batch = Database.CreateBatch();
-        _ = batch.HashSetAsync(key, [new("boundAt", Ms(boundAt)), new("coolingOffUntil", coolingOffUntil is { } until ? Ms(until) : RedisValue.EmptyString)], CommandFlags.FireAndForget);
+        _ = batch.HashSetAsync(
+            key,
+            [
+                new("boundAt", Ms(boundAt)),
+                new("coolingOffUntil", coolingOffUntil is { } until ? Ms(until) : RedisValue.EmptyString),
+                new("simChangedAt", simChangedAt is { } changed ? Ms(changed) : RedisValue.EmptyString),
+            ],
+            CommandFlags.FireAndForget);
         _ = batch.KeyExpireAsync(key, TimeSpan.FromDays(60), CommandFlags.FireAndForget);
+        _ = batch.SetAddAsync(Devices(userId), deviceId.ToString(), CommandFlags.FireAndForget);
+        _ = batch.KeyExpireAsync(Devices(userId), TimeSpan.FromDays(400), CommandFlags.FireAndForget);
         batch.Execute();
         return Task.CompletedTask;
     }
@@ -188,12 +206,23 @@ internal sealed class RedisFeatureStore(IConnectionMultiplexer redis) : IFeature
 
     public Task<bool> ClaimRingAsync(string recipient, TimeSpan window) => Database.StringSetAsync(Ring(recipient), "1", window, When.NotExists);
 
+    public async Task<IReadOnlyList<string>> PayeesAsync(Guid senderUserId, DateTimeOffset since) =>
+        [.. (await Database.SortedSetRangeByScoreAsync(Payees(senderUserId), Ms(since), double.PositiveInfinity)).Select(member => member.ToString())];
+
+    public Task FlagAsync(Guid userId) => Database.StringSetAsync(Flag(userId), "1", Hour);
+
     private static void AddFanIn(IBatch batch, string recipient, Guid senderUserId, DateTimeOffset at)
     {
         var key = FanIn(recipient);
         _ = batch.SortedSetAddAsync(key, senderUserId.ToString("N"), Ms(at), CommandFlags.FireAndForget);
         _ = batch.SortedSetRemoveRangeByScoreAsync(key, double.NegativeInfinity, Ms(at - Hour), flags: CommandFlags.FireAndForget);
         _ = batch.KeyExpireAsync(key, Hour + Hour, CommandFlags.FireAndForget);
+
+        // The other way round: whom a sender paid, so a reported takeover leads to the wallets it tried to pay.
+        var payees = Payees(senderUserId);
+        _ = batch.SortedSetAddAsync(payees, recipient, Ms(at), CommandFlags.FireAndForget);
+        _ = batch.SortedSetRemoveRangeByScoreAsync(payees, double.NegativeInfinity, Ms(at - Hour), flags: CommandFlags.FireAndForget);
+        _ = batch.KeyExpireAsync(payees, Hour + Hour, CommandFlags.FireAndForget);
     }
 }
 
