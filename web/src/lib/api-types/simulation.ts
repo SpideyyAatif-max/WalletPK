@@ -295,6 +295,41 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/simulation/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CityActivity"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/simulation/profiles": {
         parameters: {
             query?: never;
@@ -507,6 +542,41 @@ export type paths = {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/simulation/runs/{id}/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1005,6 +1075,25 @@ export type components = {
             name: string;
             passed: boolean;
         };
+        CityActivity: {
+            /** Format: int32 */
+            frozen: number;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+            /** Format: int32 */
+            users: number;
+        };
+        CityFlow: {
+            /** Format: int64 */
+            amountPaisa: number;
+            /** Format: int64 */
+            count: number;
+            from: string;
+            to: string;
+        };
         ContainerState: {
             name: string;
             state: string;
@@ -1018,6 +1107,7 @@ export type components = {
             at: string;
             /** Format: double */
             elapsedSeconds: number;
+            flows: components["schemas"]["CityFlow"][];
             /** Format: int32 */
             inFlight: number;
             plan: null | components["schemas"]["TrafficPlan"];
@@ -1126,6 +1216,7 @@ export type components = {
             events: components["schemas"]["RunEvent"][];
             /** Format: date-time */
             finishedAt: null | string;
+            flows: components["schemas"]["CityFlow"][];
             /** Format: uuid */
             id: string;
             invariants: null | components["schemas"]["JsonElement"];

@@ -21,6 +21,7 @@ namespace WalletPK.Contracts.Simulation;
 /// <param name="Failed">Platform failures and throttling so far.</param>
 /// <param name="P95Ms">The 95th percentile latency of the last full second.</param>
 /// <param name="At">When.</param>
+/// <param name="Flows">Money that moved between cities in the last 10 seconds, the largest first (the live map).</param>
 [IntegrationEvent("simulation.metrics", KafkaTopics.SimulationMetrics)]
 public sealed record SimulationMetrics(
     Guid? RunId,
@@ -36,7 +37,15 @@ public sealed record SimulationMetrics(
     long Declined,
     long Failed,
     double P95Ms,
-    DateTimeOffset At) : IntegrationEvent
+    DateTimeOffset At,
+    IReadOnlyList<SimulationFlow>? Flows = null) : IntegrationEvent
 {
     public override string GetPartitionKey() => RunId?.ToString() ?? "simulation";
 }
+
+/// <summary>Money that moved from one city to another (simulated users' accepted payments).</summary>
+/// <param name="From">The payer's city.</param>
+/// <param name="To">The payee's city, or the biller's, bank's or network's.</param>
+/// <param name="Count">Payments.</param>
+/// <param name="AmountPaisa">Their total.</param>
+public sealed record SimulationFlow(string From, string To, long Count, long AmountPaisa);

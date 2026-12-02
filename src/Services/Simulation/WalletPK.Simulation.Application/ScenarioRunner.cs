@@ -344,6 +344,7 @@ public sealed class ScenarioRunner(
             {
                 run.Actions = [.. statistics.Summary()];
                 run.Timeline = [.. statistics.Timeline()];
+                run.Flows = [.. statistics.Flows()];
             }
 
             run.Progress = 100;

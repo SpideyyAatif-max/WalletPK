@@ -72,6 +72,28 @@
         }
       }
     },
+    "/api/simulation/cities": {
+      "get": {
+        "tags": [
+          "Simulation"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CityActivity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/simulation/traffic": {
       "get": {
         "tags": [
@@ -307,6 +329,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/simulation/runs/{id}/report.pdf": {
+      "get": {
+        "tags": [
+          "Simulation"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -979,6 +1024,62 @@
           }
         }
       },
+      "CityActivity": {
+        "required": [
+          "name",
+          "latitude",
+          "longitude",
+          "users",
+          "frozen"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "users": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "frozen": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CityFlow": {
+        "required": [
+          "from",
+          "to",
+          "count",
+          "amountPaisa"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amountPaisa": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "ContainerState": {
         "required": [
           "name",
@@ -1013,6 +1114,7 @@
           "users",
           "actions",
           "timeline",
+          "flows",
           "at"
         ],
         "type": "object",
@@ -1067,6 +1169,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TimelinePoint"
+            }
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityFlow"
             }
           },
           "at": {
@@ -1428,6 +1536,7 @@
           "actions",
           "timeline",
           "events",
+          "flows",
           "invariants",
           "error",
           "passed"
@@ -1497,6 +1606,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RunEvent"
+            }
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityFlow"
             }
           },
           "invariants": {

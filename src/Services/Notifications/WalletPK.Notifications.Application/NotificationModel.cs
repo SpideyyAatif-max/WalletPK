@@ -1,5 +1,6 @@
 using WalletPK.Common.Primitives;
 using WalletPK.Common.Results;
+using WalletPK.Contracts.Simulation;
 using WalletPK.Messaging.Events;
 
 namespace WalletPK.Notifications.Application;
@@ -259,6 +260,9 @@ public interface IRealtime
     Task PaymentChangedAsync(Guid userId, PaymentUpdate update);
 
     Task OpsAsync(OpsEvent opsEvent);
+
+    /// <summary>The simulator's figures of the last second, for the Simulation Control Center (M14.D).</summary>
+    Task SimulationAsync(SimulationMetrics metrics);
 }
 
 /// <summary>Settings, from "Notifications".</summary>

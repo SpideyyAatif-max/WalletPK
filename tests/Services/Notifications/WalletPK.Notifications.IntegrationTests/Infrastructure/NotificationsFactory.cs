@@ -247,7 +247,7 @@ public sealed class HubTab : IAsyncDisposable
                 };
             })
             .Build();
-        foreach (var method in new[] { "EntryPosted", "NotificationReceived", "PaymentChanged", "Event" })
+        foreach (var method in new[] { "EntryPosted", "NotificationReceived", "PaymentChanged", "Event", "Simulation" })
         {
             _connection.On<JsonElement>(method, payload => Pushed.Writer.TryWrite((method, payload)));
         }

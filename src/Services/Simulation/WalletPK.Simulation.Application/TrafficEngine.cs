@@ -205,6 +205,7 @@ public sealed class TrafficEngine(UserPool pool, ActionRunner runner, ISimulatio
             state == EngineStates.Idle ? 0 : _users,
             statistics?.Summary() ?? [],
             statistics?.Timeline(60) ?? [],
+            statistics?.RecentFlows() ?? [],
             timeProvider.GetUtcNow());
     }
 
@@ -325,6 +326,7 @@ public sealed class TrafficEngine(UserPool pool, ActionRunner runner, ISimulatio
     {
         run.Actions = [.. statistics.Summary()];
         run.Timeline = [.. statistics.Timeline()];
+        run.Flows = [.. statistics.Flows()];
         run.Status = RunStatuses.Completed;
         run.Stage = "Stopped";
         run.Progress = 100;

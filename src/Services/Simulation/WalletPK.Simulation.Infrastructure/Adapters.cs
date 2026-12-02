@@ -272,7 +272,8 @@ internal sealed class KafkaMetricsPublisher(KafkaEventPublisher publisher, JsonE
             snapshot.Actions.Sum(action => action.Declined),
             snapshot.Actions.Sum(action => action.Failed + action.Throttled),
             snapshot.Timeline.Count > 0 ? snapshot.Timeline[^1].P95Ms : 0,
-            snapshot.At);
+            snapshot.At,
+            [.. snapshot.Flows.Select(flow => new SimulationFlow(flow.From, flow.To, flow.Count, flow.AmountPaisa))]);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(2));
         await publisher.PublishAsync(serializer.Wrap(metrics), timeout.Token);

@@ -172,17 +172,30 @@ public sealed record ActionSummary(
 /// <param name="P95Ms">The second's 95th percentile latency.</param>
 public sealed record TimelinePoint(int Second, double TargetTps, int Started, int Succeeded, int Declined, int Failed, double P95Ms);
 
+/// <summary>Money that moved from one city to another (for the money-flow map, M14.D4).</summary>
+/// <param name="From">The payer's city.</param>
+/// <param name="To">Where the money went: the payee's city, or the biller's, bank's or network's.</param>
+/// <param name="Count">Payments accepted.</param>
+/// <param name="AmountPaisa">Their total.</param>
+public sealed record CityFlow(string From, string To, long Count, long AmountPaisa);
+
 /// <summary>
-/// Everything a run records: per-action stats, end-to-end completion, and a per-second timeline (the last
-/// <see cref="MaxSeconds"/> seconds are kept).
+/// Everything a run records: per-action stats, end-to-end completion, a per-second timeline (the last
+/// <see cref="MaxSeconds"/> seconds are kept) and the money that moved between cities.
 /// </summary>
 public sealed class RunStatistics
 {
     public const int MaxSeconds = 3_600;
 
+    /// <summary>Seconds of city-to-city flows kept for the live map.</summary>
+    public const int FlowSeconds = 10;
+
     private readonly Dictionary<string, ActionStats> _actions = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
     private readonly Queue<TimelinePoint> _timeline = new();
+    private readonly Dictionary<(string From, string To), (long Count, long Amount)> _flows = [];
+    private readonly Queue<Dictionary<(string From, string To), (long Count, long Amount)>> _recentFlows = new();
+    private Dictionary<(string From, string To), (long Count, long Amount)> _currentFlows = [];
     private SecondBucket _current = new(0, 0);
 
     public ActionStats For(string action)
@@ -221,6 +234,63 @@ public sealed class RunStatistics
         }
     }
 
+    /// <summary>An accepted payment of <paramref name="amountPaisa"/> from <paramref name="from"/> to <paramref name="to"/>.</summary>
+    public void Flow(string from, string to, long amountPaisa)
+    {
+        if (string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to) || amountPaisa <= 0)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            Add(_flows, (from, to), amountPaisa);
+            Add(_currentFlows, (from, to), amountPaisa);
+        }
+    }
+
+    /// <summary>Every flow of the run, the largest first.</summary>
+    public IReadOnlyList<CityFlow> Flows(int top = 100)
+    {
+        lock (_gate)
+        {
+            return Ordered(_flows, top);
+        }
+    }
+
+    /// <summary>The flows of the last <see cref="FlowSeconds"/> full seconds, the largest first.</summary>
+    public IReadOnlyList<CityFlow> RecentFlows(int top = 60)
+    {
+        lock (_gate)
+        {
+            var sum = new Dictionary<(string From, string To), (long Count, long Amount)>();
+            foreach (var second in _recentFlows)
+            {
+                foreach (var (key, (count, amount)) in second)
+                {
+                    var (seenCount, seenAmount) = sum.GetValueOrDefault(key);
+                    sum[key] = (seenCount + count, seenAmount + amount);
+                }
+            }
+
+            return Ordered(sum, top);
+        }
+    }
+
+    private static void Add(Dictionary<(string From, string To), (long Count, long Amount)> flows, (string From, string To) key, long amount)
+    {
+        var (count, total) = flows.GetValueOrDefault(key);
+        flows[key] = (count + 1, total + amount);
+    }
+
+    private static CityFlow[] Ordered(Dictionary<(string From, string To), (long Count, long Amount)> flows, int top) =>
+        [.. flows
+            .OrderByDescending(pair => pair.Value.Amount)
+            .ThenBy(pair => pair.Key.From, StringComparer.Ordinal)
+            .ThenBy(pair => pair.Key.To, StringComparer.Ordinal)
+            .Take(top)
+            .Select(pair => new CityFlow(pair.Key.From, pair.Key.To, pair.Value.Count, pair.Value.Amount))];
+
     public void Started(int count)
     {
         var bucket = _current;
@@ -244,6 +314,13 @@ public sealed class RunStatistics
             while (_timeline.Count > MaxSeconds)
             {
                 _timeline.Dequeue();
+            }
+
+            _recentFlows.Enqueue(_currentFlows);
+            _currentFlows = [];
+            while (_recentFlows.Count > FlowSeconds)
+            {
+                _recentFlows.Dequeue();
             }
         }
     }

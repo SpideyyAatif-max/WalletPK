@@ -43,7 +43,8 @@ public sealed record RunScenarioRequest(Dictionary<string, double>? Parameters);
 /// <item>GET  /api/simulation/traffic                     live figures; POST /traffic/start, PUT /traffic (change), POST /traffic/pause|resume|stop</item>
 /// <item>GET  /api/simulation/chaos                       faults in force and containers; PUT|DELETE /chaos/providers/{provider}; POST /chaos/containers/{name}/stop|start; DELETE /chaos (all back to normal)</item>
 /// <item>GET  /api/simulation/scenarios                   S1–S8 and their parameters; POST /scenarios/{id}/run {parameters}</item>
-/// <item>GET  /api/simulation/runs, /runs/{id}            run reports; POST /runs/{id}/cancel</item>
+/// <item>GET  /api/simulation/cities                      the cities on the money-flow map and their virtual users</item>
+/// <item>GET  /api/simulation/runs, /runs/{id}            run reports; GET /runs/{id}/report.pdf; POST /runs/{id}/cancel</item>
 /// </list>
 /// </summary>
 public static class SimulationEndpoints
@@ -57,6 +58,7 @@ public static class SimulationEndpoints
 
         // ---- Virtual users (M13.1, M13.2) ----
         group.MapGet("/users", async (UserPool pool, CancellationToken cancellationToken) => TypedResults.Ok(await pool.SummaryAsync(cancellationToken)));
+        group.MapGet("/cities", async (UserPool pool, CancellationToken cancellationToken) => TypedResults.Ok(await pool.CitiesAsync(cancellationToken)));
 
         admin.MapPost("/users", async (GrowUsersRequest request, UserPool pool, SimulationOptions options, CancellationToken cancellationToken) =>
         {
@@ -142,10 +144,19 @@ public static class SimulationEndpoints
                 ? Result.Success(current).ToHttpResult()
                 : (await store.RunAsync(id, cancellationToken) is { } run ? Result.Success(run) : Result.Failure<SimulationRun>(SimulationErrors.RunNotFound)).ToHttpResult());
 
+        // The report as a PDF to keep or send (M14.D6).
+        group.MapGet("/runs/{id:guid}/report.pdf", async (Guid id, ISimulationStore store, ScenarioRunner scenarios, IRunReportRenderer renderer, CancellationToken cancellationToken) =>
+            (scenarios.Current is { } current && current.Id == id ? current : await store.RunAsync(id, cancellationToken)) is { } run
+                ? Results.File(renderer.Render(run, ScenarioCatalogue.Find(run.Scenario)), "application/pdf", RunReportFileName(run))
+                : Result.Failure<SimulationRun>(SimulationErrors.RunNotFound).ToHttpResult());
+
         admin.MapPost("/runs/{id:guid}/cancel", (Guid id, ScenarioRunner scenarios) => scenarios.Cancel(id).ToHttpResult());
 
         return endpoints;
     }
+
+    private static string RunReportFileName(SimulationRun run) =>
+        $"walletpk-{run.Scenario.ToLowerInvariant()}-{run.StartedAt.ToOffset(TimeSpan.FromHours(5)):yyyyMMdd-HHmm}.pdf";
 
     private static string Actor(ICurrentUser user) => $"user:{user.GetRequiredId().Value}";
 }

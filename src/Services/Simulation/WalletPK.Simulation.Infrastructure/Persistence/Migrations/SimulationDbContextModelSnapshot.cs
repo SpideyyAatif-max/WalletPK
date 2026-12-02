@@ -52,6 +52,11 @@ namespace WalletPK.Simulation.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
 
+                    b.Property<string>("Flows")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("flows");
+
                     b.Property<string>("Invariants")
                         .HasColumnType("jsonb")
                         .HasColumnName("invariants");

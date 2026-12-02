@@ -43,6 +43,14 @@ public sealed record PoolProgress(bool Running, int Wanted, int Ready, int Faile
 /// <param name="Growing">Progress of a pool being grown, if one is.</param>
 public sealed record PoolSummary(int Total, IReadOnlyDictionary<string, int> ByProfile, int Frozen, PoolProgress? Growing);
 
+/// <summary>A city on the money-flow map and the virtual users who live there (frozen ones too).</summary>
+/// <param name="Name">The city.</param>
+/// <param name="Latitude">Degrees north.</param>
+/// <param name="Longitude">Degrees east.</param>
+/// <param name="Users">Virtual users living there.</param>
+/// <param name="Frozen">Of them, frozen by the fraud engine.</param>
+public sealed record CityActivity(string Name, double Latitude, double Longitude, int Users, int Frozen);
+
 /// <summary>
 /// The virtual users (M13.1): real WalletPK accounts, signed up through the gateway like anyone else (phone,
 /// OTP, MPIN, new device, KYC), funded, and set up for their profile (shopkeepers register as merchants, agents
@@ -86,6 +94,22 @@ public sealed class UserPool(Platform platform, ISimulationStore store, Simulati
             ready.Where(user => !user.Frozen).GroupBy(user => user.Profile).ToDictionary(group => group.Key, group => group.Count()),
             ready.Count(user => user.Frozen),
             _progress);
+    }
+
+    /// <summary>Every city on the map with its virtual users, the largest first.</summary>
+    public async Task<IReadOnlyList<CityActivity>> CitiesAsync(CancellationToken cancellationToken)
+    {
+        await LoadAsync(cancellationToken);
+        var byCity = Users.GroupBy(user => user.City, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
+        return
+        [
+            .. TestData.Cities
+                .Select(city => byCity.TryGetValue(city.Name, out var people)
+                    ? new CityActivity(city.Name, city.Latitude, city.Longitude, people.Count, people.Count(user => user.Frozen))
+                    : new CityActivity(city.Name, city.Latitude, city.Longitude, 0, 0))
+                .OrderByDescending(city => city.Users)
+                .ThenBy(city => city.Name, StringComparer.Ordinal),
+        ];
     }
 
     /// <summary>Ready, unfrozen users with one of <paramref name="profiles"/> (any profile when empty).</summary>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeft, FileBarChart, Inbox, ListTree, Loader2, LogOut, Scale, ShieldAlert, ShieldCheck, SlidersHorizontal, Workflow } from "lucide-react";
+import { Activity, ArrowLeft, FileBarChart, FlaskConical, Inbox, ListTree, Loader2, LogOut, Scale, ShieldAlert, ShieldCheck, SlidersHorizontal, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -22,6 +22,7 @@ const sections = [
   { href: "/ops/fraud", label: "Fraud alerts", icon: ShieldAlert, compliance: true },
   { href: "/ops/fraud/cases", label: "Cases", icon: ListTree, compliance: true },
   { href: "/ops/fraud/rules", label: "Rules", icon: SlidersHorizontal, compliance: true },
+  { href: "/sim", label: "Simulation", icon: FlaskConical, compliance: false },
 ];
 
 /**

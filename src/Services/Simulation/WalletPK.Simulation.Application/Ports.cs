@@ -86,6 +86,12 @@ public interface IMetricsPublisher
     Task PublishAsync(EngineSnapshot snapshot, CancellationToken cancellationToken);
 }
 
+/// <summary>A run report as a PDF to keep or send (M14.D6).</summary>
+public interface IRunReportRenderer
+{
+    byte[] Render(SimulationRun run, Domain.ScenarioInfo? scenario);
+}
+
 /// <summary>Where virtual users and run reports are kept.</summary>
 public interface ISimulationStore
 {

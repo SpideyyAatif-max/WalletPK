@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using Microsoft.AspNetCore.SignalR;
+using WalletPK.Contracts.Simulation;
 using WalletPK.Notifications.Application;
 using WalletPK.Web.Identity;
 
@@ -30,7 +31,8 @@ public interface IWalletClient
 
 /// <summary>
 /// The Ops live feed (M11.1) for back-office staff, at /hubs/ops: fraud alerts, freezes and cases, stuck
-/// payments, agents running out of float, as they happen.
+/// payments, agents running out of float, as they happen; and the simulator's figures every second while it
+/// runs (M14.D).
 /// </summary>
 public sealed class OpsHub : Hub<IOpsClient>
 {
@@ -41,6 +43,9 @@ public interface IOpsClient
 {
     /// <summary>Something staff should see now.</summary>
     Task Event(OpsEvent opsEvent);
+
+    /// <summary>The simulator's figures of the last second (sim.metrics), for the Simulation Control Center.</summary>
+    Task Simulation(SimulationMetrics metrics);
 }
 
 /// <summary>
@@ -56,6 +61,8 @@ internal sealed class SignalRRealtime(IHubContext<WalletHub, IWalletClient> wall
     public Task PaymentChangedAsync(Guid userId, PaymentUpdate update) => wallet.Clients.User(userId.ToString()).PaymentChanged(update);
 
     public Task OpsAsync(OpsEvent opsEvent) => ops.Clients.All.Event(opsEvent);
+
+    public Task SimulationAsync(SimulationMetrics metrics) => ops.Clients.All.Simulation(metrics);
 }
 
 /// <summary>SignalR addresses users by the access token's "sub" claim, the same ID the rest of the API uses.</summary>
@@ -82,6 +89,8 @@ internal sealed partial class LivePushQueue(SignalRRealtime hubs, ILogger<LivePu
     public Task PaymentChangedAsync(Guid userId, PaymentUpdate update) => Enqueue(realtime => realtime.PaymentChangedAsync(userId, update));
 
     public Task OpsAsync(OpsEvent opsEvent) => Enqueue(realtime => realtime.OpsAsync(opsEvent));
+
+    public Task SimulationAsync(SimulationMetrics metrics) => Enqueue(realtime => realtime.SimulationAsync(metrics));
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

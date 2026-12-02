@@ -67,6 +67,7 @@ public static class SimulationInfrastructureExtensions
         services.TryAddSingleton(new IntegrationEventRegistry().RegisterFromAssembly(typeof(SimulationMetrics).Assembly, typeof(SimulationMetrics).Namespace));
         services.TryAddSingleton<JsonEventSerializer>();
         services.AddSingleton<IMetricsPublisher, KafkaMetricsPublisher>();
+        services.AddSingleton<IRunReportRenderer, Reports.RunReportPdf>();
         services.AddSingleton<SimulationTelemetry>();
         services.AddSingleton<ISimulationTelemetry>(provider => provider.GetRequiredService<SimulationTelemetry>());
         services.AddHostedService<MetricsLoop>();

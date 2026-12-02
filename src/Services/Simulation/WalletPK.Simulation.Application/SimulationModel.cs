@@ -99,6 +99,9 @@ public sealed class SimulationRun
 
     public List<RunEvent> Events { get; set; } = [];
 
+    /// <summary>The money that moved between cities during the run, the largest first.</summary>
+    public List<CityFlow> Flows { get; set; } = [];
+
     /// <summary>The Ledger's invariant report at the end (FR-7.3), as it answered.</summary>
     public JsonElement? Invariants { get; set; }
 
@@ -131,6 +134,7 @@ public static class EngineStates
 /// <param name="Users">Virtual users taking part.</param>
 /// <param name="Actions">Per action.</param>
 /// <param name="Timeline">The last 60 seconds.</param>
+/// <param name="Flows">Money that moved between cities in the last 10 seconds (the live map).</param>
 /// <param name="At">When the snapshot was taken.</param>
 public sealed record EngineSnapshot(
     string State,
@@ -143,4 +147,5 @@ public sealed record EngineSnapshot(
     int Users,
     IReadOnlyList<ActionSummary> Actions,
     IReadOnlyList<TimelinePoint> Timeline,
+    IReadOnlyList<CityFlow> Flows,
     DateTimeOffset At);

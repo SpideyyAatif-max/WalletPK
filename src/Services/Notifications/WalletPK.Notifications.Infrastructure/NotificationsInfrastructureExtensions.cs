@@ -13,6 +13,7 @@ using WalletPK.Contracts.Identity;
 using WalletPK.Contracts.Ledger;
 using WalletPK.Contracts.Notifications;
 using WalletPK.Contracts.Payments;
+using WalletPK.Contracts.Simulation;
 using WalletPK.Contracts.TopupMerchant;
 using WalletPK.Messaging;
 using WalletPK.Messaging.Dispatching;
@@ -30,6 +31,9 @@ public static class NotificationsInfrastructureExtensions
 {
     /// <summary>The Kafka consumer group (and inbox consumer name).</summary>
     public const string ConsumerGroup = "notifications";
+
+    /// <summary>The consumer group that forwards sim.metrics to the Ops hub (from the latest, no inbox).</summary>
+    public const string SimulationConsumerGroup = "notifications-sim";
 
     public const string DatabaseConnectionName = "NotificationsDb";
 
@@ -66,7 +70,8 @@ public static class NotificationsInfrastructureExtensions
             .RegisterFromAssembly(typeof(TopUpChanged).Assembly, typeof(TopUpChanged).Namespace)
             .RegisterFromAssembly(typeof(AgentStatusChanged).Assembly, typeof(AgentStatusChanged).Namespace)
             .RegisterFromAssembly(typeof(FraudAlertRaised).Assembly, typeof(FraudAlertRaised).Namespace)
-            .RegisterFromAssembly(typeof(NotificationDeliveryChanged).Assembly, typeof(NotificationDeliveryChanged).Namespace));
+            .RegisterFromAssembly(typeof(NotificationDeliveryChanged).Assembly, typeof(NotificationDeliveryChanged).Namespace)
+            .RegisterFromAssembly(typeof(SimulationMetrics).Assembly, typeof(SimulationMetrics).Namespace));
         services.AddSingleton<JsonEventSerializer>();
 
         services.AddWalletPkKafka(clientId: "notifications");
@@ -76,6 +81,13 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<NotificationsEnvelopeProcessor>();
         services.AddSingleton<IHostedService>(provider => new KafkaConsumerService(
             new KafkaConsumerDefinition(ConsumerGroup, Topics, typeof(NotificationsEnvelopeProcessor), provider.GetRequiredService<NotificationsOptions>().StartFromLatest),
+            provider.GetRequiredService<KafkaOptions>(),
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            provider.GetRequiredService<IMeterFactory>(),
+            provider.GetRequiredService<ILogger<KafkaConsumerService>>()));
+        services.AddScoped<SimulationMetricsProcessor>();
+        services.AddSingleton<IHostedService>(provider => new KafkaConsumerService(
+            new KafkaConsumerDefinition(SimulationConsumerGroup, [KafkaTopics.SimulationMetrics], typeof(SimulationMetricsProcessor), StartFromLatest: true),
             provider.GetRequiredService<KafkaOptions>(),
             provider.GetRequiredService<IServiceScopeFactory>(),
             provider.GetRequiredService<IMeterFactory>(),

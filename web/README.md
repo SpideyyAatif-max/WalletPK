@@ -1,8 +1,8 @@
 # WalletPK web app
 
 Next.js 16 (App Router) + TypeScript + Tailwind CSS 4, with TanStack Query for server state and
-SignalR for live updates. Today it has the customer wallet (`/wallet`, M4.7). The ops console (`/ops`) and
-simulation control centre (`/sim`) come with later modules (see [ROADMAP.md](../ROADMAP.md), M14).
+SignalR for live updates. It has the customer wallet (`/wallet`), the operations and compliance console (`/ops`)
+and the Simulation Control Center (`/sim`); see [ROADMAP.md](../ROADMAP.md), M14.
 
 ## Run it
 
@@ -39,6 +39,9 @@ developer tools work. Or run everything, this app included, with `docker compose
 | `/ops/sagas` | Saga explorer: search a service's Sagas, open one for its data and timeline, each step linked to its Jaeger trace. |
 | `/ops/dead-letters` | Bill payments and top-ups waiting for a person: replay, refund or confirm. |
 | `/ops/fraud`, `/ops/fraud/cases`, `/ops/fraud/rules` | Compliance and admin: alerts with freeze/unfreeze, cases, the rule editor and tester. |
+| `/sim` | Simulation Control Center, staff watch and admins drive: live figures and charts, the money-flow map of Pakistan, the running scenario, Ledger invariant tiles. |
+| `/sim/traffic`, `/sim/chaos`, `/sim/scenarios` | Virtual users and traffic controls; the chaos panel (provider faults, containers); the scenario launcher. |
+| `/sim/runs`, `/sim/runs/{id}` | Run reports, live while a run goes, with the PDF. |
 
 ## How the pieces fit
 
@@ -62,7 +65,14 @@ documents (committed in `openapi/`); the screens import their response types fro
 service's contract shows up as a type error. `npm run api:check` (part of `npm run check`) keeps the two in step.
 
 **Roles.** The access token's `role` claim decides what the app shows (`src/lib/roles.ts`): staff (ops, compliance,
-finance, admin) see `/ops`, compliance and admin also the fraud pages. The services enforce the same roles.
+finance, admin) see `/ops` and `/sim`, compliance and admin also the fraud pages, and only admins drive the
+simulator. The services enforce the same roles.
+
+**Simulation live figures.** `src/lib/use-simulation-live.ts` listens on `/hubs/ops` for `Simulation` (the
+simulator's figures, every second while it runs) and keeps the last two minutes for the charts; when nothing
+arrives the pages fall back to the engine's own timeline (`GET /api/simulation/traffic`). The map
+(`src/components/sim/money-map.tsx`) projects the cities onto a simplified Natural Earth outline
+(`src/lib/pakistan-map.ts`).
 
 **Live balance.** `src/lib/use-wallet-hub.ts` keeps one SignalR connection to `/hubs/wallet` (WebSockets,
 token in the query string, through the gateway). The Ledger pushes every new entry of the user's wallets.

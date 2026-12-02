@@ -63,7 +63,10 @@ public sealed class SimulationTests(SimulationFactory factory)
         started.IsSuccessStatusCode.ShouldBeTrue(await started.Content.ReadAsStringAsync(Cancel));
         var runId = (await started.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("runId").GetString();
 
-        var metrics = factory.ReadMetrics(read => read.Any(message => message.GetProperty("state").GetString() == "Running" && message.GetProperty("users").GetInt32() >= 6), TimeSpan.FromSeconds(20));
+        static bool HasFlows(JsonElement message) => message.TryGetProperty("flows", out var live) && live.ValueKind == JsonValueKind.Array && live.GetArrayLength() > 0;
+        var metrics = factory.ReadMetrics(
+            read => read.Any(message => message.GetProperty("state").GetString() == "Running" && message.GetProperty("users").GetInt32() >= 6) && read.Any(HasFlows),
+            TimeSpan.FromSeconds(20));
         await SimulationFactory.PollAsync(admin, "/api/simulation/traffic", traffic => traffic.GetProperty("state").GetString() == "Idle", TimeSpan.FromSeconds(60));
 
         metrics.ShouldContain(message => message.GetProperty("state").GetString() == "Running", "sim.metrics is published every second while traffic runs");
@@ -79,6 +82,25 @@ public sealed class SimulationTests(SimulationFactory factory)
         actions["MpinConfirm"].GetProperty("total").GetInt32().ShouldBe(transfers, "every transfer is confirmed with the MPIN first");
         actions["P2PTransfer.completed"].GetProperty("succeeded").GetInt32().ShouldBe(transfers);
         run.GetProperty("timeline").GetArrayLength().ShouldBeGreaterThanOrEqualTo(2);
+
+        // M14.D4: where the money went, live (sim.metrics) and in the report, between the users' cities.
+        var flows = run.GetProperty("flows").EnumerateArray().ToList();
+        flows.Sum(flow => flow.GetProperty("count").GetInt64()).ShouldBe(transfers, "every accepted transfer is on the map");
+        flows.ShouldAllBe(flow => flow.GetProperty("amountPaisa").GetInt64() > 0);
+        metrics.Any(HasFlows).ShouldBeTrue("the live map gets the last seconds' flows");
+        var cities = await admin.GetFromJsonAsync<JsonElement>(new Uri("/api/simulation/cities", UriKind.Relative), Cancel);
+        cities.GetArrayLength().ShouldBe(12);
+        var cityNames = cities.EnumerateArray().Select(city => city.GetProperty("name").GetString()).ToHashSet();
+        flows.ShouldAllBe(flow => cityNames.Contains(flow.GetProperty("from").GetString()) && cityNames.Contains(flow.GetProperty("to").GetString()));
+        cities.EnumerateArray().Sum(city => city.GetProperty("users").GetInt32()).ShouldBeGreaterThanOrEqualTo(6);
+
+        // M14.D6: the report as a PDF.
+        using var pdf = await admin.GetAsync(new Uri($"/api/simulation/runs/{runId}/report.pdf", UriKind.Relative), Cancel);
+        pdf.StatusCode.ShouldBe(HttpStatusCode.OK);
+        pdf.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+        pdf.Content.Headers.ContentDisposition!.FileNameStar.ShouldStartWith("walletpk-traffic-");
+        var bytes = await pdf.Content.ReadAsByteArrayAsync(Cancel);
+        System.Text.Encoding.ASCII.GetString(bytes, 0, 5).ShouldBe("%PDF-");
     }
 
     [Fact]
@@ -137,6 +159,13 @@ public sealed class SimulationTests(SimulationFactory factory)
         var honest = await RunAsync(admin, "S3");
         honest.GetProperty("status").GetString().ShouldBe("Passed", honest.ToString());
         honest.GetProperty("checks").EnumerateArray().Select(check => check.GetProperty("name").GetString()).ShouldContain("Ledger balanced (debits = credits, every invariant)");
+        using (var pdf = await admin.GetAsync(new Uri($"/api/simulation/runs/{honest.GetProperty("id").GetString()}/report.pdf", UriKind.Relative), Cancel))
+        {
+            pdf.StatusCode.ShouldBe(HttpStatusCode.OK, "a report with checks and the Ledger's invariants renders too");
+            (await pdf.Content.ReadAsByteArrayAsync(Cancel)).Length.ShouldBeGreaterThan(2_000);
+        }
+
+        (await admin.GetAsync(new Uri($"/api/simulation/runs/{Guid.NewGuid()}/report.pdf", UriKind.Relative), Cancel)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         factory.Platform.DoubleDebit = true;
         try

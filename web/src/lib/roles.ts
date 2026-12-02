@@ -15,6 +15,9 @@ export const isCompliance = (user: WithRoles): boolean => !!user && user.roles.s
 /** Finance and admins: start reconciliation runs and work the breaks (the other staff can look). */
 export const isFinance = (user: WithRoles): boolean => !!user && user.roles.some((role) => (financeRoles as readonly string[]).includes(role));
 
+/** Admins: drive the simulator (traffic, chaos, scenarios); other staff watch the Control Center. */
+export const isAdmin = (user: WithRoles): boolean => !!user && user.roles.includes("admin");
+
 export const roleNames: Record<string, string> = {
   customer: "Customer",
   merchant: "Merchant",

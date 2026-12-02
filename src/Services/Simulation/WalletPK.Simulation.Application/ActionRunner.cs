@@ -107,7 +107,11 @@ public sealed class ActionRunner(Platform platform, UserPool pool, ISimulationTe
             return;
         }
 
-        await Settle(session, context, nameof(ActionKind.P2PTransfer), payment, cancellationToken);
+        if (!await Settle(session, context, nameof(ActionKind.P2PTransfer), payment, cancellationToken))
+        {
+            context.Statistics.Flow(session.User.City, recipient.City, amount);
+        }
+
         if (payment.Ok && payment.String("id") is { } id && random.NextDouble() < context.TrackCompletionRate)
         {
             await FollowAsync(session, context, $"/api/payments/p2p-transfers/{id}", "P2PTransfer.completed", started, cancellationToken);
@@ -127,9 +131,10 @@ public sealed class ActionRunner(Platform platform, UserPool pool, ISimulationTe
             note = "Simulated",
         };
         var (confirmation, payment) = await platform.ConfirmedAsync(session, HttpMethod.Post, "/api/payments/bank-transfers", body, Platform.NewKey(), cancellationToken);
-        if (!await Settle(session, context, "MpinConfirm", confirmation, cancellationToken) && payment is not null)
+        if (!await Settle(session, context, "MpinConfirm", confirmation, cancellationToken) && payment is not null
+            && !await Settle(session, context, nameof(ActionKind.BankTransfer), payment, cancellationToken))
         {
-            await Settle(session, context, nameof(ActionKind.BankTransfer), payment, cancellationToken);
+            context.Statistics.Flow(session.User.City, TestData.BankCities[bank], amount);
         }
     }
 
@@ -145,7 +150,10 @@ public sealed class ActionRunner(Platform platform, UserPool pool, ISimulationTe
 
         var payment = await platform.SendAsync(session, HttpMethod.Post, "/api/bills/payments",
             new { biller, consumerNumber = consumer, amountPaisa = payable, customerName = inquiry.String("customerName") }, Platform.NewKey(), cancellationToken: cancellationToken);
-        await Settle(session, context, nameof(ActionKind.BillPayment), payment, cancellationToken);
+        if (!await Settle(session, context, nameof(ActionKind.BillPayment), payment, cancellationToken))
+        {
+            context.Statistics.Flow(session.User.City, TestData.BillerCities[biller], payable);
+        }
     }
 
     private async Task TopUpAsync(Session session, ActionContext context, Random random, CancellationToken cancellationToken)
@@ -153,7 +161,10 @@ public sealed class ActionRunner(Platform platform, UserPool pool, ISimulationTe
         var network = Networks[random.Next(Networks.Length)];
         var body = new { msisdn = TestData.Local(TestData.Mobile(random, network)), amountPaisa = (long)random.Next(1, 21) * 5_000 };
         var call = await platform.SendAsync(session, HttpMethod.Post, "/api/topups", body, Platform.NewKey(), cancellationToken: cancellationToken);
-        await Settle(session, context, nameof(ActionKind.TopUp), call, cancellationToken);
+        if (!await Settle(session, context, nameof(ActionKind.TopUp), call, cancellationToken))
+        {
+            context.Statistics.Flow(session.User.City, TestData.NetworksCity, body.amountPaisa);
+        }
     }
 
     private async Task QrAsync(Session session, BehaviourProfile profile, ActionContext context, Random random, CancellationToken cancellationToken)
@@ -175,7 +186,10 @@ public sealed class ActionRunner(Platform platform, UserPool pool, ISimulationTe
         }
 
         var payment = await platform.SendAsync(session, HttpMethod.Post, "/api/merchants/qr/pay", new { payload }, Platform.NewKey(), cancellationToken: cancellationToken);
-        await Settle(session, context, nameof(ActionKind.QrPayment), payment, cancellationToken);
+        if (!await Settle(session, context, nameof(ActionKind.QrPayment), payment, cancellationToken))
+        {
+            context.Statistics.Flow(session.User.City, shop.User.City, amount);
+        }
     }
 
     private async Task CashInAsync(Session session, BehaviourProfile profile, ActionContext context, Random random, CancellationToken cancellationToken)
@@ -200,7 +214,10 @@ public sealed class ActionRunner(Platform platform, UserPool pool, ISimulationTe
         var customer = customers[random.Next(customers.Count)];
         var body = new { customerNumber = customer.Phone, amountPaisa = amount };
         var call = await platform.SendAsync(session, HttpMethod.Post, "/api/agents/me/cash-ins", body, Platform.NewKey(), cancellationToken: cancellationToken);
-        await Settle(session, context, nameof(ActionKind.CashIn), call, cancellationToken);
+        if (!await Settle(session, context, nameof(ActionKind.CashIn), call, cancellationToken))
+        {
+            context.Statistics.Flow(session.User.City, customer.City, amount);
+        }
     }
 
     /// <summary>

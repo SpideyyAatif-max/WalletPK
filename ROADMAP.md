@@ -342,12 +342,12 @@ extra check must prove something the fraudster does not have: the customer's old
 - [x] M14.C7 Audit log viewer (delivered with M12.6)
 
 **M14.D Simulation Control Center (/sim)**
-- [ ] M14.D1 Virtual users and traffic controls
-- [ ] M14.D2 Chaos panel
-- [ ] M14.D3 Scenario launcher S1–S8
-- [ ] M14.D4 Live money-flow map of Pakistan
-- [ ] M14.D5 Invariant tiles
-- [ ] M14.D6 Run report page and PDF export
+- [x] M14.D1 Virtual users and traffic controls
+- [x] M14.D2 Chaos panel
+- [x] M14.D3 Scenario launcher S1–S8
+- [x] M14.D4 Live money-flow map of Pakistan (live arcs from sim.metrics through /hubs/ops; Natural Earth outline)
+- [x] M14.D5 Invariant tiles
+- [x] M14.D6 Run report page and PDF export (GET /runs/{id}/report.pdf, QuestPDF)
 
 ### M15 — Observability & Testing (throughout)
 - [x] M15.1 OpenTelemetry tracing across services, Kafka (traceparent header, kept in the outbox) and Sagas (trace ID per step)

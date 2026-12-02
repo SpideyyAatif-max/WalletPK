@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using WalletPK.Contracts.Simulation;
 using WalletPK.Messaging.Abstractions;
 using WalletPK.Messaging.Serialization;
 using WalletPK.Notifications.Application;
@@ -154,4 +155,21 @@ internal sealed partial class NotificationsEnvelopeProcessor(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A live push for {EventType} failed")]
     private static partial void LogPushFailed(ILogger logger, string eventType, Exception exception);
+}
+
+/// <summary>
+/// Hands the simulator's figures (sim.metrics) straight to the Ops hub (M14.D): nothing is stored and nothing is
+/// sent twice on purpose, so there is no inbox. Figures older than <see cref="MaxAge"/> (read late after a
+/// restart) are dropped: the next second replaces them.
+/// </summary>
+internal sealed class SimulationMetricsProcessor(JsonEventSerializer serializer, IRealtime realtime, TimeProvider timeProvider) : IEnvelopeProcessor
+{
+    public static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(15);
+
+    public Task ProcessAsync(EventEnvelope envelope, string consumer, CancellationToken cancellationToken) =>
+        serializer.TryUnwrap(envelope, out var integrationEvent)
+        && integrationEvent is SimulationMetrics metrics
+        && timeProvider.GetUtcNow() - metrics.At <= MaxAge
+            ? realtime.SimulationAsync(metrics)
+            : Task.CompletedTask;
 }

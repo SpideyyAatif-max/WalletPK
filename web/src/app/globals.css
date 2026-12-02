@@ -53,3 +53,21 @@ body {
 .flash {
   animation: flash 1.6s ease-out;
 }
+
+/* The money-flow map (M14.D4): dashes run along each arc in the direction the money goes. */
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.flow-dash {
+  stroke-dasharray: 3 9;
+  animation: flow-dash 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-dash {
+    animation: none;
+  }
+}

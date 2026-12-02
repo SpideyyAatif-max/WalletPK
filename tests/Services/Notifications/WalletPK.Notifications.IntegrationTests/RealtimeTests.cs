@@ -1,7 +1,9 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using WalletPK.Contracts.Fraud;
+using WalletPK.Contracts.Simulation;
 using WalletPK.Notifications.Api.Realtime;
 using WalletPK.Notifications.Application;
 using WalletPK.Notifications.IntegrationTests.Infrastructure;
@@ -48,6 +50,43 @@ public class RealtimeTests(NotificationsFactory factory)
         alert.GetProperty("detail").GetString()!.ShouldContain("sim-swap-drain");
         var freeze = await opsTab.NextAsync("Event", item => item.GetProperty("userId").GetGuid() == user && item.GetProperty("kind").GetString() == "account.frozen");
         freeze.GetProperty("detail").GetString().ShouldBe("Blocked by rules sim-swap-drain (case 12)");
+    }
+
+    [Fact]
+    public async Task Staff_see_the_simulator_s_figures_every_second_but_never_stale_ones()
+    {
+        await using var opsTab = await factory.OpenAsync(OpsHub.Path, Guid.NewGuid(), role: "ops");
+        var run = Guid.NewGuid();
+        var stale = Guid.NewGuid();
+        SimulationMetrics Figures(Guid id, DateTimeOffset at) => new(
+            id, "S1", "Running", "Ramping up", 40, 100, 96.5, 12, 500, 4_200, 31, 2, 48.5, at,
+            [new SimulationFlow("Karachi", "Lahore", 14, 1_250_000), new SimulationFlow("Lahore", "Islamabad", 3, 90_000)]);
+
+        // A figure read late (a restart, a lagging consumer) is not shown as if it were now.
+        await factory.PublishAsync(Figures(stale, DateTimeOffset.UtcNow.AddMinutes(-1)));
+
+        // The forwarder reads from the latest offset, so keep sending, as the simulator does, until it is listening.
+        JsonElement? seen = null;
+        for (var attempt = 0; attempt < 30 && seen is null; attempt++)
+        {
+            await factory.PublishAsync(Figures(run, DateTimeOffset.UtcNow));
+            try
+            {
+                seen = await opsTab.NextAsync("Simulation", item => item.GetProperty("runId").GetGuid() == run, seconds: 1);
+            }
+            catch (OperationCanceledException) when (!Cancel.IsCancellationRequested)
+            {
+            }
+        }
+
+        var figures = seen.ShouldNotBeNull();
+        figures.GetProperty("scenario").GetString().ShouldBe("S1");
+        figures.GetProperty("achievedTps").GetDouble().ShouldBe(96.5);
+        var flows = figures.GetProperty("flows");
+        flows.GetArrayLength().ShouldBe(2);
+        flows[0].GetProperty("from").GetString().ShouldBe("Karachi");
+        flows[0].GetProperty("amountPaisa").GetInt64().ShouldBe(1_250_000);
+        opsTab.Drain().ShouldNotContain(item => item.Method == "Simulation" && item.Payload.GetProperty("runId").GetGuid() == stale);
     }
 
     [Fact]

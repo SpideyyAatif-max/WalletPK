@@ -48,6 +48,27 @@ public static class TestData
         ["MCB"] = "MUCB",
     };
 
+    /// <summary>Where the money goes on the map when a bill is paid (the biller's head office).</summary>
+    public static IReadOnlyDictionary<string, string> BillerCities { get; } = new Dictionary<string, string>
+    {
+        ["KE"] = "Karachi",
+        ["LESCO"] = "Lahore",
+        ["SNGPL"] = "Lahore",
+        ["PTCL"] = "Islamabad",
+    };
+
+    /// <summary>Where the money goes on the map for a bank transfer (the bank's head office).</summary>
+    public static IReadOnlyDictionary<string, string> BankCities { get; } = new Dictionary<string, string>
+    {
+        ["HBL"] = "Karachi",
+        ["MEEZAN"] = "Karachi",
+        ["UBL"] = "Karachi",
+        ["MCB"] = "Lahore",
+    };
+
+    /// <summary>Where the money goes on the map for a top-up (the networks are run from Islamabad).</summary>
+    public const string NetworksCity = "Islamabad";
+
     /// <summary>The billers and the length of their consumer numbers.</summary>
     public static IReadOnlyDictionary<string, int> Billers { get; } = new Dictionary<string, int>
     {

@@ -859,6 +859,7 @@
       "declined": "integer",
       "eventId": "uuid",
       "failed": "integer",
+      "flows": "array\u003C{amountPaisa: integer, count: integer, from: string, to: string}\u003E?",
       "inFlight": "integer",
       "occurredAt": "date-time",
       "p95Ms": "number",

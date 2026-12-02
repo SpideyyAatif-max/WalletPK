@@ -146,6 +146,12 @@ Try it with two browsers (or one normal and one private window): sign up as two 
 dashboard, the Saga explorer with Jaeger trace links, the dead-letter console (replay, refund, confirm), and for
 compliance and admin the fraud alerts, cases and rule editor.
 
+**Simulation Control Center** (http://localhost:3000/sim): staff watch, admins drive (make yourself *Admin* as
+above). Grow the virtual users and start traffic, break providers and containers from the chaos panel, launch
+S1–S8 and watch each one live, and keep its report as a PDF. The front page shows the figures of the last second,
+a map of Pakistan with the money moving between cities, and the Ledger's invariants as tiles. See
+[Simulation and Chaos](#simulation-and-chaos).
+
 ## Simulating the Outside World
 
 Banks, Raast, billers, mobile networks and NADRA are simulated by the mock providers service (port 5200, started
@@ -467,8 +473,25 @@ must run in Development.
 | S8 | End-of-day reconciliation with planted mismatches | every break found and classified as in the answer key |
 
 Every run is kept with its report (`GET /runs`, `/runs/{id}`): parameters, stages, checks, chaos events, the
-per-action figures and a per-second timeline. While something runs, the figures are published every second on
-`sim.metrics` (for the Control Center) and as `walletpk.sim.*` metrics (the *Simulation* row in Grafana).
+per-action figures, a per-second timeline and where the money went between the virtual users' cities.
+`GET /runs/{id}/report.pdf` gives it as a PDF (QuestPDF, charts included). While something runs, the figures
+are published every second on `sim.metrics` and as `walletpk.sim.*` metrics (the *Simulation* row in Grafana).
+
+**The Control Center** (M14.D, http://localhost:3000/sim) is the web front end for all of this:
+
+| Page | What |
+| --- | --- |
+| `/sim` | The last second's figures (rate asked for and answered, p95, in flight, failures), live charts, the money-flow map of Pakistan, the scenario in progress with its checks, and the Ledger's ten invariants as tiles (checked every 10 s while something runs). |
+| `/sim/traffic` | The virtual user pool by profile, growing it with a chosen mix; traffic at a rate with a ramp, for a time, by profile or action mix; change the rate, pause, resume, stop; per-action counts and latencies. |
+| `/sim/chaos` | Every mock provider with one-tap faults (slow, flaky, times out, accepts then times out, down) or a custom one, lifting after a chosen time; Kafka, Redis and the mock providers stopped and started; what was done. |
+| `/sim/scenarios` | S1–S8 with their parameters and pass criteria; a run opens its live report. |
+| `/sim/runs`, `/sim/runs/{id}` | Every run, and its report: checks, events, charts, the map of where the money went, invariants, per-action figures, the PDF. |
+
+The live figures come over SignalR: Notifications reads `sim.metrics` (its own consumer group, from the latest
+offset, no inbox; figures older than 15 s are dropped) and pushes each second to `/hubs/ops` as `Simulation`.
+The map's flows are the payments accepted in the last 10 seconds, city to city: wallet transfers, QR payments
+and cash-ins between users' cities; bills, bank transfers and top-ups to the provider's head office
+(`GET /api/simulation/cities` lists the cities and their users). The outline is Natural Earth's (public domain).
 
 The [k6 scripts](load/README.md) check the performance targets (reads p95 < 10 ms, P2P end to end p95 < 150 ms,
 500 TPS for 10 minutes) from outside, through the gateway.

@@ -55,6 +55,7 @@ internal sealed class SimulationRunConfiguration : IEntityTypeConfiguration<Simu
         Json(builder.Property(run => run.Actions));
         Json(builder.Property(run => run.Timeline));
         Json(builder.Property(run => run.Events));
+        Json(builder.Property(run => run.Flows));
         builder.Property(run => run.Invariants)
             .HasColumnType("jsonb")
             .HasConversion(
@@ -151,6 +152,7 @@ internal sealed class SimulationStore(IDbContextFactory<SimulationDbContext> con
         foreach (var run in runs)
         {
             run.Timeline = [];
+            run.Flows = [];
             run.Invariants = null;
         }
 
@@ -174,6 +176,7 @@ internal sealed class SimulationStore(IDbContextFactory<SimulationDbContext> con
         Actions = [.. run.Actions],
         Timeline = [.. run.Timeline],
         Events = [.. run.Events],
+        Flows = [.. run.Flows],
         Invariants = run.Invariants,
         Error = run.Error is { Length: > 2_000 } error ? error[..2_000] : run.Error,
     };
