@@ -46,7 +46,8 @@ public class InvariantTests(LedgerApiFactory factory)
         using var customer = factory.CreateClientFor(UserId.New(), NewPhone());
         using var anonymous = factory.CreateClient();
 
-        using var invariants = await ops.GetAsync(new Uri("/api/ledger/invariants", UriKind.Relative), Cancel);
+        // fresh=true: a plain read may reuse a run from the last 10 s, and the test clock stands still.
+        using var invariants = await ops.GetAsync(new Uri("/api/ledger/invariants?fresh=true", UriKind.Relative), Cancel);
         using var audit = await ops.GetAsync(new Uri("/api/ledger/audit", UriKind.Relative), Cancel);
         using var forbidden = await customer.GetAsync(new Uri("/api/ledger/invariants", UriKind.Relative), Cancel);
         using var unauthorized = await anonymous.GetAsync(new Uri("/api/ledger/audit", UriKind.Relative), Cancel);

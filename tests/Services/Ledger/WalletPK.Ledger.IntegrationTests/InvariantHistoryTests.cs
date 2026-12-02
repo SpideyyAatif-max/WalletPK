@@ -51,6 +51,11 @@ public class InvariantHistoryTests(LedgerApiFactory factory)
         finally
         {
             await factory.ExecuteSqlAsync("UPDATE accounts SET balance = balance - 100 WHERE id = @id", ("id", wallet.WalletId.Value));
+
+            // Leave a healthy run as the latest: the test clock stands still, so a later plain read in another
+            // test would otherwise reuse the broken one.
+            factory.Clock.Advance(TimeSpan.FromSeconds(1));
+            (await GetAsync(ops, "/api/ledger/invariants?fresh=true")).GetProperty("healthy").GetBoolean().ShouldBeTrue();
         }
 
         broken.GetProperty("healthy").GetBoolean().ShouldBeFalse();
