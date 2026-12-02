@@ -98,7 +98,7 @@ The most important risk for a wallet: one customer reaching another's money or d
 - **Automated abuse is limited at several layers:**
   - the gateway's rate limits;
   - the fraud engine's rules (M10): velocity bursts, large payments from a new device or to a new recipient, SIM-swap drains, mule fan-in and odd-hours payments, with freezes and cases;
-  - KYC limits: L0 customers cannot pay at all.
+  - KYC limits: an unverified (L0) customer can send at most Rs. 10,000 at a time and Rs. 25,000 a day, and for 24 hours after a new phone is added at most Rs. 5,000 at a time.
 - **Retries never pay twice.** Idempotency keys on every money-moving request make retries safe. A Redis lock per wallet prevents double spending under concurrency. Bills and top-ups query the provider's status before retrying.
 - **Agent cash-outs** need a one-time code that the customer gives the agent in person.
 
