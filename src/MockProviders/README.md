@@ -107,7 +107,7 @@ A bank's file lists the Raast transfers it settled, a biller's the bills paid, a
 | --- | --- | --- |
 | IBAN | account number ends `0000` / `9999` | Closed / Blocked: transfers are rejected (`account_closed` / `account_blocked`) |
 | Raast ID | mobile ends `000` | Not registered |
-| Biller | consumer number ends `0000` / `1111` / `2222` | No such consumer / already paid / disconnected (payment refused) |
+| Biller | consumer number ends `0000` / `1111` / `2222` / `3333` | No such consumer / already paid / disconnected (payment refused) / paid but never confirmed (the call is dropped, status queries answer 503: the payment waits for a person) |
 | Telco | number ends `0000` | Inactive |
 | NADRA | CNIC starts `70000` / `71111` / `72222` | NotFound / Mismatch / 503 unavailable |
 | NADRA face check | CNIC starts `73333`; all frames identical | NoMatch; LivenessFailed |

@@ -75,6 +75,20 @@ public sealed class BillerAndTelcoTests(MockProvidersFactory factory)
         using var refused = await client.PostJsonAsync("/billers/KE/payments", new { paymentId = NewId(), consumerNumber = disconnected, amountPaisa = payable });
         refused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
         (await refused.JsonAsync()).GetProperty("code").GetString().ShouldBe("biller.connection_disconnected");
+        // 3333: paid, but neither the payment call nor the status query ever says so.
+        var silent = TestAccounts.Consumer(lastFour: "3333");
+        var due = (await client.GetJsonAsync($"/billers/KE/bills/{silent}")).GetProperty("payablePaisa").GetInt64();
+        var paymentId = NewId();
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            await Should.ThrowAsync<Exception>(async () =>
+            {
+                using var response = await client.PostJsonAsync("/billers/KE/payments", new { paymentId, consumerNumber = silent, amountPaisa = due });
+            });
+        }
+
+        (await client.GetJsonAsync($"/billers/KE/payments/{paymentId}", HttpStatusCode.ServiceUnavailable)).GetProperty("code").GetString().ShouldBe("biller.status_unavailable");
+        (await client.GetJsonAsync($"/billers/KE/bills/{silent}")).GetProperty("status").GetString().ShouldBe("Paid", "the money did arrive");
     }
 
     [Fact]

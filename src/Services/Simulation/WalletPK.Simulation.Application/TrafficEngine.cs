@@ -12,7 +12,7 @@ public static class SimulationErrors
     public static readonly Error NotRunning = Error.Conflict("simulation.not_running", "No traffic is running.");
     public static readonly Error NoUsers = Error.BusinessRule("simulation.no_users", "There are not enough virtual users: add at least two first (POST /api/simulation/users).");
     public static readonly Error RunNotFound = Error.NotFound("simulation.run_not_found", "No such run.");
-    public static readonly Error UnknownScenario = Error.NotFound("simulation.unknown_scenario", "Scenarios are S1 to S8.");
+    public static readonly Error UnknownScenario = Error.NotFound("simulation.unknown_scenario", "No such scenario: DEMO, S1 to S8 and S6b.");
     public static readonly Error ContainerControlOff = Error.BusinessRule(
         "simulation.container_control_off", "Stopping containers is switched off (Chaos:Docker:Enabled with the Docker socket mounted).");
 

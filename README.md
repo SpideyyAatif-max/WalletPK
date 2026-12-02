@@ -139,6 +139,32 @@ npm install
 npm run dev
 ```
 
+**Demo data** (M16.3): on a fresh install, fill it with one command once everything is up:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\seed.ps1        # macOS/Linux: pwsh ./scripts/seed.ps1
+```
+
+It runs the simulator's *Demo data* scenario (also on the Control Center's Scenarios page) and prints its progress;
+5 to 10 minutes on a laptop. Everything goes through the gateway as real phones would, so every screen has
+something to show:
+
+- 50 virtual users (students, salaried, shopkeepers with QR shops, agents with float), each with a verified CNIC,
+  and 4 customers who never verified theirs (L0);
+- a minute and a half of everyday payments: wallet and bank transfers, bills, top-ups, QR payments and cash-ins
+  (Control Center map, run reports, Grafana);
+- an account frozen by compliance with a fraud case open and a note, after a burst of payments to strangers
+  (Fraud alerts, Cases, Customer 360);
+- a customer who just changed phones: the network recorded a SIM change and the new phone is in its cooling-off
+  (Customer 360 shows it; texted codes cannot confirm payments there);
+- a K-Electric bill the biller took but never confirmed (consumer number ending `3333`): it shows under Dead
+  letters as *pending verification* about 10 minutes later, for someone to confirm;
+- a reconciliation break in today's Jazz settlement file: a top-up left out and one with the wrong amount
+  (Reconciliation).
+
+Options: `-Customers 200 -Unverified 10 -TrafficSeconds 300 -Tps 10`. Run it again to add more. The payments are
+dated when the seed runs: the ledger only records money as it moves, so there is no back-dated history.
+
 Try it with two browsers (or one normal and one private window): sign up as two users. No phone is needed, because in Development the yellow **Dev SMS inbox** shows each code. Tap **Add Rs. 5,000** for test money, then send money from one to the other, confirming with your MPIN. The other screen updates by itself within a second. **Account & limits** verifies your CNIC (L0 → L1) and shows your limits. See [web/README.md](web/README.md) for how it works.
 
 **Operations portal** (http://localhost:3000/ops): staff only. In Development, open **Account & limits** and use
@@ -483,6 +509,7 @@ must run in Development.
 
 | | Scenario | Checks |
 | --- | --- | --- |
+| DEMO | Demo data for a fresh install (see [Running the Web App](#running-the-web-app-live-demo)) | every story in place: users, L0 customers, payments, a frozen account with a case, a phone change, a stuck bill, a reconciliation break |
 | S1 | Salary day: the pool grows, salaries land, traffic ramps up | transfer requests answered within the p95 target, error rate ≤ 1 %, rate reached (end-to-end times in the report) |
 | S2 | K-Electric's payment API times out | every payment given up in time, refunded within 3 s of the final failure, customer told |
 | S3 | Double-tap on slow 3G: one transfer sent several times with one key | one transfer, one debit |

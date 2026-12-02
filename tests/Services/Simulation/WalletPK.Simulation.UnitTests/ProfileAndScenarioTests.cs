@@ -78,9 +78,9 @@ public sealed class ProfileAndScenarioTests
     }
 
     [Fact]
-    public void The_scenarios_are_S1_to_S8_with_S6b_and_only_S7_needs_container_control()
+    public void The_scenarios_are_the_demo_data_and_S1_to_S8_with_S6b_and_only_S7_needs_container_control()
     {
-        ScenarioCatalogue.All.Select(scenario => scenario.Id).ShouldBe(["S1", "S2", "S3", "S4", "S5", "S6", "S6b", "S7", "S8"]);
+        ScenarioCatalogue.All.Select(scenario => scenario.Id).ShouldBe(["DEMO", "S1", "S2", "S3", "S4", "S5", "S6", "S6b", "S7", "S8"]);
         ScenarioCatalogue.All.Where(scenario => scenario.NeedsContainerControl).Select(scenario => scenario.Id).ShouldBe(["S7"]);
         ScenarioCatalogue.All.ShouldAllBe(scenario => scenario.Parameters.All(parameter => parameter.Default >= parameter.Min && parameter.Default <= parameter.Max));
     }

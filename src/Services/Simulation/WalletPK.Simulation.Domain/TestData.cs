@@ -169,7 +169,8 @@ public static class TestData
         {
             number = string.Concat(Enumerable.Range(0, length).Select(index => (index == 0 ? random.Next(1, 10) : random.Next(0, 10)).ToString(CultureInfo.InvariantCulture)));
         }
-        while (number.EndsWith("0000", StringComparison.Ordinal) || number.EndsWith("1111", StringComparison.Ordinal) || number.EndsWith("2222", StringComparison.Ordinal));
+        while (number.EndsWith("0000", StringComparison.Ordinal) || number.EndsWith("1111", StringComparison.Ordinal)
+            || number.EndsWith("2222", StringComparison.Ordinal) || number.EndsWith("3333", StringComparison.Ordinal));
 
         return number;
     }

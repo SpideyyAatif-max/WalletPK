@@ -212,7 +212,7 @@ public sealed class UserPool(Platform platform, ISimulationStore store, Simulati
     }
 
     /// <summary>Signs up a brand-new user of <paramref name="profile"/> outside the pool's counts (S3, S4, S6 make their own).</summary>
-    public async Task<VirtualUser> CreateAsync(string profile, CancellationToken cancellationToken, bool fund = true)
+    public async Task<VirtualUser> CreateAsync(string profile, CancellationToken cancellationToken, bool fund = true, bool kyc = true)
     {
         var random = new Random();
         var city = TestData.City(random);
@@ -228,7 +228,7 @@ public sealed class UserPool(Platform platform, ISimulationStore store, Simulati
             CreatedAt = timeProvider.GetUtcNow(),
         };
 
-        var session = await platform.SignUpAsync(user, random, cancellationToken);
+        var session = await platform.SignUpAsync(user, random, cancellationToken, kyc);
         var definition = Profiles.Find(profile);
         if (fund && definition is { OpeningBalancePaisa: > 0 })
         {

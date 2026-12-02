@@ -36,8 +36,8 @@ public sealed partial class Platform(IGateway gateway, TimeProvider timeProvider
 
     // ---- Accounts ----
 
-    /// <summary>Signs a new user up (phone, OTP, MPIN), signs in on its phone and verifies its CNIC (KYC L1).</summary>
-    public async Task<Session> SignUpAsync(VirtualUser user, Random random, CancellationToken cancellationToken)
+    /// <summary>Signs a new user up (phone, OTP, MPIN), signs in on its phone and verifies its CNIC (KYC L1, unless <paramref name="kyc"/> is false).</summary>
+    public async Task<Session> SignUpAsync(VirtualUser user, Random random, CancellationToken cancellationToken, bool kyc = true)
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(random);
@@ -48,12 +48,17 @@ public sealed partial class Platform(IGateway gateway, TimeProvider timeProvider
             new { registrationToken = ticket.String("registrationToken"), mpin = user.Mpin, confirmMpin = user.Mpin }), cancellationToken, "set the MPIN");
 
         var session = await LogInAsync(user, user.InstallationId, cancellationToken);
-        user.Cnic = TestData.Cnic(random);
-        var kyc = await SendAsync(session, HttpMethod.Post, "/api/identity/kyc",
-            new { cnic = user.Cnic, fullName = user.Name, dateOfBirth = TestData.DateOfBirth(random) }, cancellationToken: cancellationToken);
-        if (!kyc.Ok)
+        if (!kyc)
         {
-            throw new PlatformException($"KYC was refused: {kyc}.");
+            return session;
+        }
+
+        user.Cnic = TestData.Cnic(random);
+        var verified = await SendAsync(session, HttpMethod.Post, "/api/identity/kyc",
+            new { cnic = user.Cnic, fullName = user.Name, dateOfBirth = TestData.DateOfBirth(random) }, cancellationToken: cancellationToken);
+        if (!verified.Ok)
+        {
+            throw new PlatformException($"KYC was refused: {verified}.");
         }
 
         // The token carries the KYC tier: a fresh one has L1.

@@ -40,6 +40,8 @@ public sealed record Bill(
 /// <item><term>consumer number ends in 0000</term><description>no such consumer (404)</description></item>
 /// <item><term>ends in 1111</term><description>this month's bill is already paid</description></item>
 /// <item><term>ends in 2222</term><description>connection disconnected: payments are refused (422)</description></item>
+/// <item><term>ends in 3333</term><description>the biller takes the payment but never confirms it: the call is dropped and
+/// status queries answer 503, so the payment waits for a person (M16.3 seed data)</description></item>
 /// </list>
 /// </summary>
 public static class BillerCatalog
@@ -64,6 +66,8 @@ public static class BillerCatalog
     public static bool PrePaid(string consumerNumber) => consumerNumber.EndsWith("1111", StringComparison.Ordinal);
 
     public static bool Disconnected(string consumerNumber) => consumerNumber.EndsWith("2222", StringComparison.Ordinal);
+
+    public static bool NeverConfirms(string consumerNumber) => consumerNumber.EndsWith("3333", StringComparison.Ordinal);
 
     /// <summary>The bill for the month containing <paramref name="today"/> (a Pakistan date).</summary>
     public static Bill BillFor(Biller biller, string consumerNumber, DateOnly today, bool paid)

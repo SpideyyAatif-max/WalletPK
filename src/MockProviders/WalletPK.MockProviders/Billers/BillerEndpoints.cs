@@ -76,9 +76,10 @@ public static class BillerEndpoints
             {
                 var provider = Providers.Biller(biller.Code);
                 var hash = Operation.HashOf(new { biller = biller.Code, request });
+                var silent = BillerCatalog.NeverConfirms(request.ConsumerNumber ?? "");
                 if (await store.GetAsync(provider, paymentId, context.RequestAborted) is { } earlier)
                 {
-                    return earlier.RequestHash == hash ? Results.Ok(View(earlier)) : MockErrors.DuplicateId("paymentId").ToProblem();
+                    return silent ? Dropped(context) : earlier.RequestHash == hash ? Results.Ok(View(earlier)) : MockErrors.DuplicateId("paymentId").ToProblem();
                 }
 
                 var consumerNumber = request.ConsumerNumber ?? "";
@@ -124,6 +125,12 @@ public static class BillerEndpoints
                             CompletedAt = now.UtcDateTime,
                         },
                         context.RequestAborted);
+                    if (silent)
+                    {
+                        // Paid, but the answer never comes (test value 3333).
+                        return Dropped(context);
+                    }
+
                     return created || stored.RequestHash == hash ? Results.Ok(View(stored)) : MockErrors.DuplicateId("paymentId").ToProblem();
                 }
                 catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation && exception.ConstraintName == "ux_operations_bill_paid")
@@ -143,7 +150,9 @@ public static class BillerEndpoints
 
             return faults.RunAsync(context, [Providers.Biller(biller.Code)], kind: FaultOperations.Status, operation: async () =>
                 await store.GetAsync(Providers.Biller(biller.Code), paymentId, context.RequestAborted) is { } payment
-                    ? Results.Ok(View(payment))
+                    ? BillerCatalog.NeverConfirms(payment.Counterparty)
+                        ? Error.Unavailable("biller.status_unavailable", "The biller's confirmation system does not answer for this consumer (test value 3333).").ToProblem()
+                        : Results.Ok(View(payment))
                     : Error.NotFound("biller.payment_not_found", "The biller never received a payment with this ID.").ToProblem());
         });
 
@@ -151,6 +160,12 @@ public static class BillerEndpoints
     }
 
     private sealed record BillDetails(string BillingMonth);
+
+    private static IResult Dropped(HttpContext context)
+    {
+        context.Abort();
+        return Results.Empty;
+    }
 
     private static IResult? Validate(Biller biller, string consumerNumber)
     {

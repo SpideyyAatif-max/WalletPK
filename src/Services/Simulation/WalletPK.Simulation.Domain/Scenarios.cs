@@ -167,7 +167,20 @@ public static class ScenarioCatalogue
             new("unknown", "Entries WalletPK never sent", 1, 0, 50),
         ]);
 
-    public static IReadOnlyList<ScenarioInfo> All { get; } = [S1, S2, S3, S4, S5, S6, S6b, S7, S8];
+    /// <summary>Demo data (M16.3): a believable world on a fresh install, so every screen has something to show.</summary>
+    public static ScenarioInfo Demo { get; } = new(
+        "DEMO",
+        "Demo data",
+        "Fills a fresh install: customers, shopkeepers and agents through the real sign-up, a few customers who never verified their CNIC, minutes of everyday payments, and the stories the operations screens are for: an account frozen with a fraud case open, a customer who just changed phones, a bill the biller never confirms, and a reconciliation break. Run it again to add more.",
+        "Every story is in place and the Ledger balances.",
+        [
+            new("customers", "Virtual users (the usual mix of students, salaried, shopkeepers and agents)", 50, 10, 1_000),
+            new("unverified", "Customers who never verified their CNIC (L0)", 4, 0, 50),
+            new("trafficSeconds", "Seconds of everyday payments", 90, 0, 1_800),
+            new("tps", "Payments per second meanwhile", 6, 1, 100),
+        ]);
+
+    public static IReadOnlyList<ScenarioInfo> All { get; } = [Demo, S1, S2, S3, S4, S5, S6, S6b, S7, S8];
 
     public static ScenarioInfo? Find(string? id) => All.FirstOrDefault(scenario => string.Equals(scenario.Id, id, StringComparison.OrdinalIgnoreCase));
 }

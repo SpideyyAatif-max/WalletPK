@@ -80,6 +80,7 @@ public static class SimulationInfrastructureExtensions
         services.AddSingleton<ChaosController>();
         services.AddSingleton<ScenarioRunner>();
         services.AddSingleton(provider => new ContainerNames(provider.GetRequiredService<DockerOptions>().KafkaContainer));
+        services.AddSingleton<IScenario, DemoData>();
         services.AddSingleton<IScenario, SalaryDay>();
         services.AddSingleton<IScenario, BillerTimeout>();
         services.AddSingleton<IScenario, DoubleTap>();

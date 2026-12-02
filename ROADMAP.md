@@ -362,7 +362,7 @@ extra check must prove something the fraudster does not have: the customer's old
 ### M16 — Hardening, Docs & Demo (weeks 15–16)
 - [ ] M16.1 Performance tuning
 - [ ] M16.2 Security review (OWASP API Top 10, row-level security, secrets)
-- [ ] M16.3 Seed data
+- [x] M16.3 Seed data (scripts/seed.ps1 runs the simulator's Demo data scenario: users, L0 customers, everyday payments, a frozen account with a case, a phone change, a stuck bill, a reconciliation break)
 - [ ] M16.4 Documentation: README, ADRs, OpenAPI, ER diagram, runbook
 - [ ] M16.5 Demo rehearsal and video
 
