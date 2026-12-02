@@ -20,6 +20,25 @@ x-dotnet-service: &dotnet-service
       max-file: "3"
 
 services:
+  # Least-privilege database roles (M16.2): each service owns its database and runs as a role that only reads and
+  # writes rows. Runs before the services on every `up`; safe to repeat. See ops/postgres/roles.sh and SECURITY.md.
+  db-roles:
+    image: postgres:17-alpine
+    container_name: walletpk-db-roles
+    networks: [walletpk]
+    entrypoint: ["/bin/sh", "/roles.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-walletpk}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-walletpk_dev}
+      DB_SERVICE_PASSWORD: ${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+    volumes:
+      - ./ops/postgres/roles.sh:/roles.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   gateway:
     <<: *dotnet-service
     profiles: [apps]
@@ -63,7 +82,8 @@ services:
     container_name: walletpk-identity
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__IdentityDb: Host=postgres;Port=5432;Database=walletpk_identity;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__IdentityDb: Host=postgres;Port=5432;Database=walletpk_identity;Username=walletpk_identity_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__IdentityDbMigrations: Host=postgres;Port=5432;Database=walletpk_identity;Username=walletpk_identity;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD:-walletpk_dev},abortConnect=false
       # Dev signing key, created on first start; /tmp because the container runs as a non-root user
       Jwt__SigningKeyPath: /tmp/walletpk-keys/identity-signing-key.pem
@@ -89,6 +109,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       kafka-init:
@@ -106,7 +128,8 @@ services:
     container_name: walletpk-ledger
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__LedgerDb: Host=postgres;Port=5432;Database=walletpk_ledger;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__LedgerDb: Host=postgres;Port=5432;Database=walletpk_ledger;Username=walletpk_ledger_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__LedgerDbMigrations: Host=postgres;Port=5432;Database=walletpk_ledger;Username=walletpk_ledger;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD:-walletpk_dev},abortConnect=false
       # Access tokens are validated with Identity's published keys; limits are checked over Identity's gRPC port.
       Jwt__Authority: http://identity:8080/
@@ -123,6 +146,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       kafka-init:
@@ -143,7 +168,8 @@ services:
     container_name: walletpk-payments
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__PaymentsDb: Host=postgres;Port=5432;Database=walletpk_payments;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__PaymentsDb: Host=postgres;Port=5432;Database=walletpk_payments;Username=walletpk_payments_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__PaymentsDbMigrations: Host=postgres;Port=5432;Database=walletpk_payments;Username=walletpk_payments;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       Jwt__Authority: http://identity:8080/
       Kafka__BootstrapServers: kafka:9092
       Providers__Raast__BaseUrl: http://mock-providers:8080/
@@ -157,6 +183,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       ledger:
@@ -177,7 +205,8 @@ services:
     container_name: walletpk-bills
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__BillsDb: Host=postgres;Port=5432;Database=walletpk_bills;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__BillsDb: Host=postgres;Port=5432;Database=walletpk_bills;Username=walletpk_bills_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__BillsDbMigrations: Host=postgres;Port=5432;Database=walletpk_bills;Username=walletpk_bills;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       Jwt__Authority: http://identity:8080/
       Kafka__BootstrapServers: kafka:9092
       Providers__Billers__BaseUrl: http://mock-providers:8080/
@@ -190,6 +219,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       ledger:
@@ -210,7 +241,8 @@ services:
     container_name: walletpk-topup-merchant
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__TopupMerchantDb: Host=postgres;Port=5432;Database=walletpk_topup_merchant;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__TopupMerchantDb: Host=postgres;Port=5432;Database=walletpk_topup_merchant;Username=walletpk_topup_merchant_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__TopupMerchantDbMigrations: Host=postgres;Port=5432;Database=walletpk_topup_merchant;Username=walletpk_topup_merchant;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       Jwt__Authority: http://identity:8080/
       Kafka__BootstrapServers: kafka:9092
       Providers__Telcos__BaseUrl: http://mock-providers:8080/
@@ -224,6 +256,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       ledger:
@@ -243,7 +277,8 @@ services:
     container_name: walletpk-agents
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__AgentsDb: Host=postgres;Port=5432;Database=walletpk_agents;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__AgentsDb: Host=postgres;Port=5432;Database=walletpk_agents;Username=walletpk_agents_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__AgentsDbMigrations: Host=postgres;Port=5432;Database=walletpk_agents;Username=walletpk_agents;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       Jwt__Authority: http://identity:8080/
       Kafka__BootstrapServers: kafka:9092
       Agents__CashOutCodeKey: ${CASH_OUT_CODE_KEY:-dev-only-cash-out-code-key-change-me-in-production}
@@ -255,6 +290,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       ledger:
@@ -272,7 +309,8 @@ services:
     container_name: walletpk-fraud
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__FraudDb: Host=postgres;Port=5432;Database=walletpk_fraud;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__FraudDb: Host=postgres;Port=5432;Database=walletpk_fraud;Username=walletpk_fraud_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__FraudDbMigrations: Host=postgres;Port=5432;Database=walletpk_fraud;Username=walletpk_fraud;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD:-walletpk_dev},abortConnect=false
       # REST on 8080 (compliance API, via the gateway), internal gRPC on 8081 (risk scores for the Ledger)
       Kestrel__Endpoints__Http__Url: http://+:8080
@@ -288,6 +326,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       kafka-init:
@@ -305,7 +345,8 @@ services:
     container_name: walletpk-notifications
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__NotificationsDb: Host=postgres;Port=5432;Database=walletpk_notifications;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__NotificationsDb: Host=postgres;Port=5432;Database=walletpk_notifications;Username=walletpk_notifications_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__NotificationsDbMigrations: Host=postgres;Port=5432;Database=walletpk_notifications;Username=walletpk_notifications;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       # The SignalR backplane: pushes reach a browser whichever instance it is connected to.
       ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD:-walletpk_dev},abortConnect=false
       Kestrel__Endpoints__Http__Url: http://+:8080
@@ -321,6 +362,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       kafka-init:
@@ -340,7 +383,8 @@ services:
     container_name: walletpk-reconciliation
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__ReconciliationDb: Host=postgres;Port=5432;Database=walletpk_reconciliation;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__ReconciliationDb: Host=postgres;Port=5432;Database=walletpk_reconciliation;Username=walletpk_reconciliation_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__ReconciliationDbMigrations: Host=postgres;Port=5432;Database=walletpk_reconciliation;Username=walletpk_reconciliation;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       Kestrel__Endpoints__Http__Url: http://+:8080
       Jwt__Authority: http://identity:8080/
       Kafka__BootstrapServers: kafka:9092
@@ -354,6 +398,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       mock-providers:
@@ -373,7 +419,8 @@ services:
     user: root
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__SimulationDb: Host=postgres;Port=5432;Database=walletpk_simulation;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__SimulationDb: Host=postgres;Port=5432;Database=walletpk_simulation;Username=walletpk_simulation_app;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
+      ConnectionStrings__SimulationDbMigrations: Host=postgres;Port=5432;Database=walletpk_simulation;Username=walletpk_simulation;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       Kestrel__Endpoints__Http__Url: http://+:8080
       Jwt__Authority: http://identity:8080/
       Kafka__BootstrapServers: kafka:9092
@@ -390,6 +437,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
       gateway:
@@ -411,7 +460,7 @@ services:
     container_name: walletpk-mock-providers
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__MockProvidersDb: Host=postgres;Port=5432;Database=walletpk_mockproviders;Username=${POSTGRES_USER:-walletpk};Password=${POSTGRES_PASSWORD:-walletpk_dev}
+      ConnectionStrings__MockProvidersDb: Host=postgres;Port=5432;Database=walletpk_mockproviders;Username=walletpk_mockproviders;Password=${DB_SERVICE_PASSWORD:-walletpk_service_dev}
       # Raast confirmations go to WalletPK's webhook through the gateway, signed with the gateway's raast secret.
       MockProviders__Raast__CallbackUrl: http://gateway:8080/webhooks/raast/transfer-status
       MockProviders__Raast__CallbackSecret: dev-only-raast-webhook-secret
@@ -423,6 +472,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      db-roles:
+        condition: service_completed_successfully
 
   # Web app (M4.7): the customer wallet at http://localhost:3000. The browser talks to the gateway on
   # localhost:5000 (REST + /hubs/wallet); the Next.js server keeps the refresh token in a cookie and

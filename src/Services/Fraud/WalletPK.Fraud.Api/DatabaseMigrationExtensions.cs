@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using WalletPK.Fraud.Infrastructure.Persistence;
+using WalletPK.Persistence;
 
 namespace WalletPK.Fraud.Api;
 
@@ -18,6 +18,6 @@ internal static class DatabaseMigrationExtensions
 
         await using var scope = app.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<FraudDbContext>();
-        await dbContext.Database.MigrateAsync();
+        await dbContext.Database.MigrateAsOwnerAsync(app.Configuration, "FraudDb");
     }
 }

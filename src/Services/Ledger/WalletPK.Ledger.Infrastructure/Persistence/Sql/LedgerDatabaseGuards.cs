@@ -216,6 +216,29 @@ public static class LedgerDatabaseGuards
          WHERE counts.account_id = a.id;
         """;
 
+    /// <summary>The role the Ledger runs as when the database is set up with least privilege (M16.2, ops/postgres/roles.sh).</summary>
+    public const string AppRole = "walletpk_ledger_app";
+
+    /// <summary>
+    /// The Ledger's runtime role may add to history but never change it (M16.2): no UPDATE, DELETE or TRUNCATE on
+    /// posted journals, no DELETE or TRUNCATE on the audit log (it may still seal rows, which the audit trigger
+    /// polices). It does not own the tables either, so it cannot switch these triggers off, and it is not a
+    /// superuser, so it cannot skip them with session_replication_role. A second wall behind the triggers: a bug
+    /// or an injection in the Ledger cannot rewrite money even by disabling them. Does nothing where the role
+    /// does not exist (tests, a single-role setup). A migration that adds an append-only table revokes the same.
+    /// </summary>
+    public const string LimitAppRole = """
+        DO $$
+        BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'walletpk_ledger_app') THEN
+                REVOKE UPDATE, DELETE, TRUNCATE ON journal_entries, journal_transactions FROM walletpk_ledger_app;
+                REVOKE DELETE, TRUNCATE ON audit_log FROM walletpk_ledger_app;
+                -- The read models are rebuilt by emptying them (POST /api/ledger/read-models/rebuild).
+                GRANT TRUNCATE ON ALL TABLES IN SCHEMA read TO walletpk_ledger_app;
+            END IF;
+        END $$;
+        """;
+
     public const string Uninstall = """
         DROP TRIGGER IF EXISTS trg_journal_transactions_no_truncate ON journal_transactions;
         DROP TRIGGER IF EXISTS trg_journal_transactions_append_only ON journal_transactions;

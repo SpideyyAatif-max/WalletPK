@@ -6,6 +6,7 @@ using WalletPK.Ledger.Application.Posting;
 using WalletPK.Ledger.Domain.Accounts;
 using WalletPK.Ledger.Domain.Journals;
 using WalletPK.Ledger.Infrastructure.Persistence;
+using WalletPK.Ledger.Infrastructure.Persistence.Sql;
 using WalletPK.Ledger.IntegrationTests.Infrastructure;
 
 namespace WalletPK.Ledger.IntegrationTests;
@@ -159,5 +160,69 @@ public class DatabaseGuardTests(LedgerApiFactory factory)
         var error = await Should.ThrowAsync<PostgresException>(() => command.ExecuteNonQueryAsync(Cancel));
 
         error.SqlState.ShouldBe(CheckViolation);
+    }
+
+    /// <summary>
+    /// The runtime role is set up as ops/postgres/roles.sh does it (M16.2): table rights but not ownership, then
+    /// the Ledger's own revokes. Even with SQL injected into the service, it cannot rewrite posted money, empty the
+    /// audit log, switch the triggers off or skip them.
+    /// </summary>
+    [Fact]
+    public async Task The_runtime_role_cannot_rewrite_history_even_around_the_triggers()
+    {
+        const string InsufficientPrivilege = "42501";
+        const string Password = "ledger-app-test";
+        var (_, journal) = await FundedWalletAsync();
+        await using (var admin = await OpenAsync())
+        {
+            await using var setup = Sql(admin, $"""
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{LedgerDatabaseGuards.AppRole}') THEN
+                        CREATE ROLE {LedgerDatabaseGuards.AppRole} LOGIN PASSWORD '{Password}';
+                    END IF;
+                END $$;
+                GRANT USAGE ON SCHEMA public, read TO {LedgerDatabaseGuards.AppRole};
+                GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public, read TO {LedgerDatabaseGuards.AppRole};
+                GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO {LedgerDatabaseGuards.AppRole};
+                {LedgerDatabaseGuards.LimitAppRole}
+                """);
+            await setup.ExecuteNonQueryAsync(Cancel);
+        }
+
+        var asApp = new NpgsqlConnectionStringBuilder(factory.ConnectionString)
+        {
+            Username = LedgerDatabaseGuards.AppRole,
+            Password = Password,
+            Pooling = false,
+        };
+        await using var connection = new NpgsqlConnection(asApp.ConnectionString);
+        await connection.OpenAsync(Cancel);
+
+        // It can still do its job: read and write the ledger, and empty read models for a rebuild.
+        await using (var read = Sql(connection, "SELECT count(*) FROM journal_entries WHERE transaction_id = @id", ("id", journal.Value)))
+        {
+            ((long)(await read.ExecuteScalarAsync(Cancel))!).ShouldBe(2);
+        }
+
+        await using (var truncate = Sql(connection, "SELECT bool_and(has_table_privilege(c.oid, 'TRUNCATE')) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'read' AND c.relkind = 'r'"))
+        {
+            (await truncate.ExecuteScalarAsync(Cancel)).ShouldBe(true);
+        }
+
+        foreach (var attack in new[]
+        {
+            "UPDATE journal_entries SET amount = amount * 10 WHERE transaction_id = @id",
+            "DELETE FROM journal_transactions WHERE id = @id",
+            "TRUNCATE journal_entries",
+            "DELETE FROM audit_log",
+            "SET session_replication_role = replica",
+            "ALTER TABLE journal_entries DISABLE TRIGGER ALL",
+        })
+        {
+            await using var command = Sql(connection, attack, ("id", journal.Value));
+            var error = await Should.ThrowAsync<PostgresException>(() => command.ExecuteNonQueryAsync(Cancel), attack);
+            error.SqlState.ShouldBe(InsufficientPrivilege, attack);
+        }
     }
 }

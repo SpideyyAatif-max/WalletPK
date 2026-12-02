@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using WalletPK.Notifications.Infrastructure.Persistence;
+using WalletPK.Persistence;
 
 namespace WalletPK.Notifications.Api;
 
@@ -18,6 +18,6 @@ internal static class DatabaseMigrationExtensions
 
         await using var scope = app.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
-        await dbContext.Database.MigrateAsync();
+        await dbContext.Database.MigrateAsOwnerAsync(app.Configuration, "NotificationsDb");
     }
 }

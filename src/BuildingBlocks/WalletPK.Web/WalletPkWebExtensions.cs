@@ -7,6 +7,7 @@ using WalletPK.Web.Health;
 using WalletPK.Web.Identity;
 
 using WalletPK.Web.OpenApi;
+using WalletPK.Web.Security;
 
 namespace WalletPK.Web;
 
@@ -44,6 +45,9 @@ public static class WalletPkWebExtensions
     public static WebApplication UseWalletPkWeb(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+
+        // M16.2: never run Production with a development secret.
+        ProductionSecretGuard.Check(app.Configuration, app.Environment);
 
         // Order matters: the correlation ID wraps everything, so even error responses carry it.
         app.UseMiddleware<CorrelationIdMiddleware>();

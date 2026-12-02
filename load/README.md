@@ -1,6 +1,7 @@
 # Load tests (k6)
 
-Three [k6](https://k6.io) scripts check the performance targets in the proposal against a running stack.
+Three [k6](https://k6.io) scripts check the performance targets in the proposal against a running stack, and a
+fourth (`security.js`) checks who may call what (see [SECURITY.md](../SECURITY.md)).
 They go through the gateway like the phones do, and sign their own users up in `setup()`.
 
 | Script | Target | Default load |
@@ -8,6 +9,7 @@ They go through the gateway like the phones do, and sign their own users up in `
 | `reads.js` | NFR-1.1: balance and history reads, p95 < 10 ms | 200 reads/s for 2 min, 50 users |
 | `p2p.js` | NFR-1.2: P2P transfer end to end (request → Completed), p95 < 150 ms | 20 transfers/s for 2 min |
 | `ramp-500.js` | NFR-1.3: 500 TPS for 10 minutes without errors | ramp 2 min, hold 10 min; 80 % reads, 20 % transfers |
+| `security.js` | M16.2: every route refuses anonymous callers and every staff route refuses customers; cross-user (BOLA) checks | one pass, about a minute |
 
 `reads.js` and `p2p.js` start with 15 seconds of light warm-up (the services compile code and fill their
 pools on the first requests); the thresholds only look at the main run. k6 fails the run (exit code 99) when
@@ -26,6 +28,9 @@ k6 run load/reads.js
 
 # or with Docker (on Linux; on Docker Desktop use -e BASE_URL=http://host.docker.internal:5000 instead of --network host)
 docker run --rm -i --network host -v "$PWD/load:/load" grafana/k6 run /load/p2p.js
+
+# security.js reads the OpenAPI files in web/openapi, so mount the whole repository
+docker run --rm -i --network host -v "$PWD:/repo" -w /repo grafana/k6 run load/security.js
 ```
 
 Settings, all optional (`-e NAME=value`):

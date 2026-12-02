@@ -598,6 +598,7 @@ The [k6 scripts](load/README.md) check the performance targets (reads p95 < 10 m
 ## Documentation
 
 - [Roadmap and build plan](ROADMAP.md)
+- [Security review and production checklist](SECURITY.md)
 - [Project proposal (PDF)](docs/proposal/WalletPK-Proposal.pdf)
 
 ## License

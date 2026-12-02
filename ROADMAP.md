@@ -95,7 +95,7 @@ By the end of M4 a full working slice exists: sign up -> wallet -> transfer -> l
 | Real-time rules engine | Fraud | M10.2–M10.5 |
 | Reconciliation matching | Mismatches with banks | M12.2 |
 | Chaos engineering | Proving the system survives crashes | M13.4, M13.5 |
-| PostgreSQL row-level security | Limits which rows each role can read | M16.2 |
+| PostgreSQL least-privilege roles | Each service owns its database and runs as a role that may only read and write rows; the Ledger's role cannot change posted journals (row-level security was considered and set aside: see SECURITY.md) | M16.2 |
 
 ---
 
@@ -361,7 +361,7 @@ extra check must prove something the fraudster does not have: the customer's old
 
 ### M16 — Hardening, Docs & Demo (weeks 15–16)
 - [ ] M16.1 Performance tuning
-- [ ] M16.2 Security review (OWASP API Top 10, row-level security, secrets)
+- [x] M16.2 Security review (SECURITY.md: OWASP API Top 10 per service, least-privilege database roles, production secret guard, gateway headers and size limits, load/security.js sweep with cross-user checks)
 - [x] M16.3 Seed data (scripts/seed.ps1 runs the simulator's Demo data scenario: users, L0 customers, everyday payments, a frozen account with a case, a phone change, a stuck bill, a reconciliation break)
 - [ ] M16.4 Documentation: README, ADRs, OpenAPI, ER diagram, runbook
 - [ ] M16.5 Demo rehearsal and video

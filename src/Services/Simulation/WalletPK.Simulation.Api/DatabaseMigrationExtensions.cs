@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+using WalletPK.Persistence;
 using WalletPK.Simulation.Infrastructure.Persistence;
 
 namespace WalletPK.Simulation.Api;
@@ -18,6 +18,6 @@ internal static class DatabaseMigrationExtensions
 
         await using var scope = app.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<SimulationDbContext>();
-        await dbContext.Database.MigrateAsync();
+        await dbContext.Database.MigrateAsOwnerAsync(app.Configuration, "SimulationDb");
     }
 }
