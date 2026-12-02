@@ -46,7 +46,7 @@ export default function ControlCenter() {
   const busy = fresh !== null || traffic.data?.state === "Running" || runIsLive(current.data?.status);
   const invariants = useQuery({ queryKey: opsKeys.invariants, queryFn: opsApi.invariants, refetchInterval: busy ? 10_000 : 30_000 });
   const recheck = useMutation({
-    mutationFn: opsApi.invariants,
+    mutationFn: opsApi.checkInvariantsNow,
     onSuccess: (report) => queryClient.setQueryData(opsKeys.invariants, report),
   });
 

@@ -83,7 +83,10 @@ export type paths = {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    fresh?: boolean;
+                    trigger?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -96,7 +99,83 @@ export type paths = {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["InvariantReport"];
+                        "application/json": components["schemas"]["InvariantRun"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/invariants/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    before?: string;
+                    failuresOnly?: boolean;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvariantHistoryPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/invariants/history/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InvariantRun"];
                     };
                 };
             };
@@ -135,6 +214,121 @@ export type paths = {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/ops/customers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerMoney"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/ops/customers/{userId}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    before?: number;
+                    direction?: string;
+                    limit?: number;
+                    type?: string;
+                };
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatementPage"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -1036,6 +1230,10 @@ export type components = {
             balancePaisa: number;
             type: string;
         };
+        CustomerMoney: {
+            transactions: null | components["schemas"]["StatementPage"];
+            wallets: components["schemas"]["WalletView"][];
+        };
         DailyReport: {
             auditChain: components["schemas"]["AuditChainReport"];
             balances: components["schemas"]["BalanceTotal"][];
@@ -1084,6 +1282,26 @@ export type components = {
             /** Format: int64 */
             violations: number;
         };
+        InvariantHistoryPage: {
+            items: components["schemas"]["InvariantRunSummary"][];
+            /** Format: date-time */
+            nextBefore: null | string;
+            stats: components["schemas"]["InvariantHistoryStats"];
+        };
+        InvariantHistoryStats: {
+            /** Format: date-time */
+            keptSince: null | string;
+            /** Format: date-time */
+            lastViolationAt: null | string;
+            /** Format: int32 */
+            runsLastDay: number;
+            /** Format: int32 */
+            runsLastWeek: number;
+            /** Format: int32 */
+            violationsLastDay: number;
+            /** Format: int32 */
+            violationsLastWeek: number;
+        };
         InvariantReport: {
             /** Format: date-time */
             checkedAt: string;
@@ -1092,6 +1310,32 @@ export type components = {
             durationMilliseconds: number;
             failures: null | components["schemas"]["InvariantCheck"][];
             healthy: boolean;
+        };
+        InvariantRun: {
+            /** Format: date-time */
+            checkedAt: string;
+            checks: components["schemas"]["InvariantCheck"][];
+            /** Format: int64 */
+            durationMilliseconds: number;
+            healthy: boolean;
+            /** Format: uuid */
+            id: string;
+            requestedBy: null | string;
+            trigger: string;
+        };
+        InvariantRunSummary: {
+            /** Format: date-time */
+            checkedAt: string;
+            /** Format: int32 */
+            checks: number;
+            /** Format: int64 */
+            durationMilliseconds: number;
+            failed: string[];
+            healthy: boolean;
+            /** Format: uuid */
+            id: string;
+            requestedBy: null | string;
+            trigger: string;
         };
         JournalTotal: {
             /** Format: int64 */

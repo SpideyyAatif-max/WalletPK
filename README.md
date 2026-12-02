@@ -146,6 +146,27 @@ Try it with two browsers (or one normal and one private window): sign up as two 
 dashboard, the Saga explorer with Jaeger trace links, the dead-letter console (replay, refund, confirm), and for
 compliance and admin the fraud alerts, cases and rule editor.
 
+**Customer 360** (`/ops/customers`, M14.C5): find a customer by mobile number, CNIC, the name on their CNIC or
+user ID, and see everything about them on one page, each part from the service that owns it:
+- **Identity** (`GET /api/identity/ops/customers?q=`, `/ops/customers/{id}`): status, KYC tier, the verified CNIC
+  (masked; it is found through its blind index, never decrypted), every phone with its cooling-off, SIM change
+  and "This wasn't me" report, and the limits with what is used.
+- **Ledger** (`GET /api/ledger/ops/customers/{id}`, `/transactions`): wallets, merchant wallet and agent float,
+  and the statement.
+- **Saga services:** their payments in progress and recent.
+- **Fraud** (compliance and admin): frozen or not, alerts, and freeze or unfreeze with a reason.
+- **Notifications** (`GET /api/notifications/ops/customers/{id}`): what they were told in the app (in English for
+  staff), and every SMS and email with whether it arrived.
+
+Every search and every customer opened is logged with the member of staff who did it.
+
+**Invariant history** (`/ops/invariants`, M14.C6): every run of the Ledger's ten checks is kept (the 15-minute
+schedule, staff checks, the end of each simulation and the daily report), with how the books held up over the
+last day and week and the last violation (`GET /api/ledger/invariants/history`, `/history/{id}`). A plain
+`GET /api/ledger/invariants` reuses a run from the last 10 seconds, so dashboards in many tabs do not each scan
+the ledger; `?fresh=true` always runs. Healthy runs staff asked for are kept 7 days, everything else 90
+(`Ledger:Invariants:ReuseSeconds`, `OnDemandHistoryDays`, `HistoryDays`).
+
 **Simulation Control Center** (http://localhost:3000/sim): staff watch, admins drive (make yourself *Admin* as
 above). Grow the virtual users and start traffic, break providers and containers from the chaos panel, launch
 S1–S8 and watch each one live, and keep its report as a PDF. The front page shows the figures of the last second,

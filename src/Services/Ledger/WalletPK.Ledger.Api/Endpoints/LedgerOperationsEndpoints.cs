@@ -17,7 +17,10 @@ namespace WalletPK.Ledger.Api.Endpoints;
 /// <summary>
 /// Back-office checks of the books (ops, compliance, finance and admin roles only):
 /// <list type="bullet">
-/// <item>GET /api/ledger/invariants   run every invariant check now on one consistent snapshot</item>
+/// <item>GET /api/ledger/invariants   every invariant check on one consistent snapshot: the run of the last few seconds, or a new one
+/// (?fresh=true runs now; ?trigger=simulation marks a scenario's check). Every run is kept (M14.C6).</item>
+/// <item>GET /api/ledger/invariants/history?before=&amp;limit=&amp;failuresOnly=   the kept runs, newest first, with how the books held up lately</item>
+/// <item>GET /api/ledger/invariants/history/{id}   one run with every check</item>
 /// <item>GET /api/ledger/audit        verify the whole audit hash chain; /audit/recent?before= the rows, newest first</item>
 /// <item>GET /api/ledger/reports/daily?date=   the daily report: business figures, balances, invariants and the audit chain (M12.4)</item>
 /// <item>GET /api/ledger/reports/business[.csv]?from=&amp;to=   business figures per day (M12.7)</item>
@@ -33,12 +36,28 @@ public static class LedgerOperationsEndpoints
     {
         var group = endpoints.MapGroup("/api/ledger").WithTags("Ledger operations").RequireAuthorization(WalletPkPolicies.Operations);
 
-        group.MapGet("/invariants", async (ILedgerInvariantChecker checker, LedgerMetrics metrics, CancellationToken cancellationToken) =>
+        group.MapGet("/invariants", async (bool? fresh, string? trigger, ICurrentUser currentUser, InvariantService invariants, CancellationToken cancellationToken) =>
         {
-            var report = await checker.CheckAsync(cancellationToken);
-            metrics.Record(report);
-            return TypedResults.Ok(report);
-        });
+            if (trigger is not null && !InvariantTriggers.IsRequestable(trigger))
+            {
+                return Error.Validation("ledger.invariant_trigger_invalid", "trigger is on-demand or simulation.").ToProblem();
+            }
+
+            var requestedBy = $"user:{currentUser.GetRequiredId().Value}";
+            var run = fresh == true || trigger == InvariantTriggers.Simulation
+                ? await invariants.RunAsync(trigger ?? InvariantTriggers.OnDemand, requestedBy, cancellationToken)
+                : await invariants.CurrentAsync(requestedBy, cancellationToken);
+            return TypedResults.Ok(run);
+        }).Produces<InvariantRun>();
+
+        group.MapGet("/invariants/history", async (DateTimeOffset? before, int? limit, bool? failuresOnly, IInvariantHistory history, TimeProvider timeProvider, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await history.PageAsync(before, Math.Clamp(limit ?? 50, 1, 200), failuresOnly == true, timeProvider.GetUtcNow(), cancellationToken)));
+
+        group.MapGet("/invariants/history/{id:guid}", async (Guid id, IInvariantHistory history, CancellationToken cancellationToken) =>
+            await history.FindAsync(id, cancellationToken) is { } run
+                ? Results.Ok(run)
+                : Error.NotFound("ledger.invariant_run_not_found", "No such invariant run (it may have been pruned).").ToProblem())
+            .Produces<InvariantRun>();
 
         group.MapGet("/audit", async (AuditChainVerifier verifier, CancellationToken cancellationToken) =>
             TypedResults.Ok(await verifier.VerifyAsync(cancellationToken)));
@@ -48,7 +67,7 @@ public static class LedgerOperationsEndpoints
 
         // ---- Reports (M12.4, M12.7): from the ledger tables, Pakistan days ----
         group.MapGet("/reports/daily", async (
-            DateOnly? date, IBusinessReportQueries reports, ILedgerInvariantChecker checker, AuditChainVerifier verifier, LedgerMetrics metrics,
+            DateOnly? date, IBusinessReportQueries reports, InvariantService invariantService, AuditChainVerifier verifier, ICurrentUser currentUser,
             TimeProvider timeProvider, CancellationToken cancellationToken) =>
         {
             var day = date ?? timeProvider.GetBusinessDate().AddDays(-1);
@@ -58,8 +77,8 @@ public static class LedgerOperationsEndpoints
             }
 
             var totals = (await reports.DaysAsync(day, day, cancellationToken)).Single();
-            var invariants = await checker.CheckAsync(cancellationToken);
-            metrics.Record(invariants);
+            var run = await invariantService.RunAsync(InvariantTriggers.Report, $"user:{currentUser.GetRequiredId().Value}", cancellationToken);
+            var invariants = new InvariantReport(run.CheckedAt, run.Healthy, run.DurationMilliseconds, run.Checks);
             var audit = await verifier.VerifyAsync(cancellationToken);
             var balances = await reports.BalancesAsync(cancellationToken);
             return TypedResults.Ok(new DailyReport(day, timeProvider.GetUtcNow(), totals, balances, invariants, audit));

@@ -570,13 +570,103 @@
         "tags": [
           "Ledger operations"
         ],
+        "parameters": [
+          {
+            "name": "fresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "trigger",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvariantReport"
+                  "$ref": "#/components/schemas/InvariantRun"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/invariants/history": {
+      "get": {
+        "tags": [
+          "Ledger operations"
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "failuresOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvariantHistoryPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/invariants/history/{id}": {
+      "get": {
+        "tags": [
+          "Ledger operations"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvariantRun"
                 }
               }
             }
@@ -817,6 +907,136 @@
         }
       }
     },
+    "/api/ledger/ops/customers/{userId}": {
+      "get": {
+        "tags": [
+          "Customer 360"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerMoney"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/ops/customers/{userId}/transactions": {
+      "get": {
+        "tags": [
+          "Customer 360"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/wallets/me/dev/top-up": {
       "post": {
         "tags": [
@@ -1024,6 +1244,31 @@
           }
         }
       },
+      "CustomerMoney": {
+        "required": [
+          "wallets",
+          "transactions"
+        ],
+        "type": "object",
+        "properties": {
+          "wallets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletView"
+            }
+          },
+          "transactions": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StatementPage"
+              }
+            ]
+          }
+        }
+      },
       "DailyReport": {
         "required": [
           "date",
@@ -1184,6 +1429,75 @@
           }
         }
       },
+      "InvariantHistoryPage": {
+        "required": [
+          "items",
+          "nextBefore",
+          "stats"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvariantRunSummary"
+            }
+          },
+          "nextBefore": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/InvariantHistoryStats"
+          }
+        }
+      },
+      "InvariantHistoryStats": {
+        "required": [
+          "runsLastDay",
+          "violationsLastDay",
+          "runsLastWeek",
+          "violationsLastWeek",
+          "lastViolationAt",
+          "keptSince"
+        ],
+        "type": "object",
+        "properties": {
+          "runsLastDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "violationsLastDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "runsLastWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "violationsLastWeek": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastViolationAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "keptSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "InvariantReport": {
         "required": [
           "checkedAt",
@@ -1218,6 +1532,99 @@
             ],
             "items": {
               "$ref": "#/components/schemas/InvariantCheck"
+            }
+          }
+        }
+      },
+      "InvariantRun": {
+        "required": [
+          "id",
+          "checkedAt",
+          "healthy",
+          "durationMilliseconds",
+          "trigger",
+          "requestedBy",
+          "checks"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "healthy": {
+            "type": "boolean"
+          },
+          "durationMilliseconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvariantCheck"
+            }
+          }
+        }
+      },
+      "InvariantRunSummary": {
+        "required": [
+          "id",
+          "checkedAt",
+          "healthy",
+          "durationMilliseconds",
+          "trigger",
+          "requestedBy",
+          "checks",
+          "failed"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "healthy": {
+            "type": "boolean"
+          },
+          "durationMilliseconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "checks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -1693,6 +2100,9 @@
     },
     {
       "name": "Ledger operations"
+    },
+    {
+      "name": "Customer 360"
     },
     {
       "name": "Development only"

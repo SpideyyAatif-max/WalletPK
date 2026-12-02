@@ -36,6 +36,21 @@ public sealed partial class NotificationCentre(INotificationStore store, TimePro
 
     public Task<int> UnreadCountAsync(Guid userId, CancellationToken cancellationToken) => store.UnreadCountAsync(userId, cancellationToken);
 
+    /// <summary>What a customer was told and how it reached them, for staff (Customer 360, M14.C5), in English.</summary>
+    public async Task<CustomerNotifications> ForStaffAsync(Guid userId, int limit, CancellationToken cancellationToken)
+    {
+        var size = Math.Clamp(limit, 1, MaxPageSize);
+        var items = await store.PageAsync(userId, null, size, cancellationToken);
+        var deliveries = await store.DeliveriesForAsync(userId, size, cancellationToken);
+        return new CustomerNotifications(
+            [.. items.Select(item => View(item, Languages.English))],
+            await store.UnreadCountAsync(userId, cancellationToken),
+            [.. deliveries.Select(delivery => new StaffDeliveryView(
+                delivery.Id, delivery.NotificationId, delivery.Channel, delivery.Destination, delivery.Template, delivery.Status, delivery.Attempts,
+                delivery.CreatedAt, delivery.SentAt, delivery.LastError))],
+            await store.RecipientAsync(userId, cancellationToken) is { } recipient ? Settings(recipient) : null);
+    }
+
     /// <summary>Marks one notification read; returns the unread count after it.</summary>
     public async Task<Result<int>> MarkReadAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {

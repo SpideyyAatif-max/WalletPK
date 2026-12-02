@@ -2,6 +2,7 @@
 
 import { CheckCircle2, CircleDashed, XCircle } from "lucide-react";
 import { Table } from "@/components/ops/ui";
+import { invariantLabel } from "@/lib/invariants";
 import { actionNames, offset, runTone, type ActionSummary, type Check, type InvariantCheck, type RunEvent } from "@/lib/simulation";
 import { cn } from "@/lib/utils";
 
@@ -103,18 +104,6 @@ export function Events({ events, startedAt, limit, running = true }: { events: R
   );
 }
 
-const invariantLabels: Record<string, string> = {
-  debits_equal_credits: "Debits = credits",
-  trial_balance_zero: "Trial balance is zero",
-  journals_balanced: "Every journal balances",
-  balances_match_entries: "Balances match the entries",
-  last_balance_after_matches: "Running balances agree",
-  entry_sequences_gapless: "No gaps in any wallet",
-  held_matches_active_holds: "Holds add up",
-  no_negative_balances: "No balance below zero",
-  journals_audited: "Every journal audited",
-  audit_chain_intact: "Audit chain unbroken",
-};
 
 /** One tile per Ledger invariant (M14.D5): green while it holds. */
 export function InvariantTiles({ checks, loading }: { checks: InvariantCheck[] | undefined; loading?: boolean }) {
@@ -140,7 +129,7 @@ export function InvariantTiles({ checks, loading }: { checks: InvariantCheck[] |
             {check.passed ? <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-600" aria-hidden /> : <XCircle className="h-4 w-4 shrink-0 text-red-600" aria-hidden />}
             <span className={cn("text-xs font-semibold", check.passed ? "text-brand-800" : "text-red-800")}>{check.passed ? "Holds" : `${check.violations.toLocaleString("en-PK")} broken`}</span>
           </div>
-          <p className="mt-1 text-sm leading-tight font-medium text-ink-800">{invariantLabels[check.name] ?? check.description}</p>
+          <p className="mt-1 text-sm leading-tight font-medium text-ink-800">{invariantLabel(check.name, check.description)}</p>
         </li>
       ))}
     </ul>

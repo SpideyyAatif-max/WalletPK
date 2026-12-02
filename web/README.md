@@ -39,6 +39,8 @@ developer tools work. Or run everything, this app included, with `docker compose
 | `/ops/sagas` | Saga explorer: search a service's Sagas, open one for its data and timeline, each step linked to its Jaeger trace. |
 | `/ops/dead-letters` | Bill payments and top-ups waiting for a person: replay, refund or confirm. |
 | `/ops/fraud`, `/ops/fraud/cases`, `/ops/fraud/rules` | Compliance and admin: alerts with freeze/unfreeze, cases, the rule editor and tester. |
+| `/ops/customers`, `/ops/customers/{id}` | Customer 360: search by number, CNIC, name or ID; profile, phones, limits, wallets, statement, payments, fraud (compliance) and notifications. |
+| `/ops/invariants` | Invariant history: every run of the Ledger's checks, the last day and week, each run's tiles. |
 | `/sim` | Simulation Control Center, staff watch and admins drive: live figures and charts, the money-flow map of Pakistan, the running scenario, Ledger invariant tiles. |
 | `/sim/traffic`, `/sim/chaos`, `/sim/scenarios` | Virtual users and traffic controls; the chaos panel (provider faults, containers); the scenario launcher. |
 | `/sim/runs`, `/sim/runs/{id}` | Run reports, live while a run goes, with the PDF. |

@@ -17,6 +17,7 @@ public sealed record UnreadCount(int Count);
 /// <item>POST /api/notifications/read-all</item>
 /// <item>GET|PUT /api/notifications/settings         language (en/ur), SMS and email on or off, email address</item>
 /// <item>GET  /api/notifications/dev/messages        the SMS and emails sent to the user (Development only)</item>
+/// <item>GET  /api/notifications/ops/customers/{userId}?limit=   staff: what a customer was told and how it reached them (Customer 360)</item>
 /// </list>
 /// </summary>
 public static class NotificationEndpoints
@@ -46,6 +47,11 @@ public static class NotificationEndpoints
 
         group.MapPut("/settings", async (UpdateSettingsRequest request, ICurrentUser user, NotificationCentre centre, CancellationToken cancellationToken) =>
             (await centre.UpdateSettingsAsync(user.GetRequiredId().Value, user.PhoneNumber, request, cancellationToken)).ToHttpResult());
+
+        endpoints.MapGet("/api/notifications/ops/customers/{userId:guid}", async (Guid userId, int? limit, NotificationCentre centre, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await centre.ForStaffAsync(userId, limit ?? 20, cancellationToken)))
+            .WithTags("Customer 360")
+            .RequireAuthorization(WalletPkPolicies.Operations);
 
         if (environment.IsDevelopment())
         {

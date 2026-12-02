@@ -154,6 +154,27 @@ public sealed record NotificationSettings(string Language, bool SmsEnabled, bool
 /// <param name="Email">An address, "" to remove it, null to keep it.</param>
 public sealed record UpdateSettingsRequest(string? Language, bool? SmsEnabled, bool? EmailEnabled, string? Email);
 
+/// <summary>An SMS or email as staff see it (Customer 360, M14.C5): where it went and whether it arrived.</summary>
+/// <param name="Id">The delivery (the message ID the gateway got).</param>
+/// <param name="NotificationId">The notification it belongs to.</param>
+/// <param name="Channel">Sms or Email.</param>
+/// <param name="To">The number or address.</param>
+/// <param name="Template">For example "money_received".</param>
+/// <param name="Status">Pending, Sent or Failed.</param>
+/// <param name="Attempts">Tries so far.</param>
+/// <param name="CreatedAt">When it was queued.</param>
+/// <param name="SentAt">When the gateway took it.</param>
+/// <param name="LastError">Why the last try failed.</param>
+public sealed record StaffDeliveryView(
+    Guid Id, Guid NotificationId, string Channel, string To, string Template, string Status, int Attempts, DateTimeOffset CreatedAt, DateTimeOffset? SentAt, string? LastError);
+
+/// <summary>What a customer was told (Customer 360, M14.C5), in English for staff.</summary>
+/// <param name="Notifications">The latest notifications in their centre.</param>
+/// <param name="UnreadCount">Not yet seen.</param>
+/// <param name="Deliveries">The latest SMS and emails and how each went.</param>
+/// <param name="Settings">Their language and channels; null if Notifications has never heard of them.</param>
+public sealed record CustomerNotifications(IReadOnlyList<NotificationView> Notifications, int UnreadCount, IReadOnlyList<StaffDeliveryView> Deliveries, NotificationSettings? Settings);
+
 /// <summary>An SMS or email as sent (development: to read what the app sent).</summary>
 public sealed record SentMessageView(Guid Id, string Channel, string To, string? Subject, string Body, string Status, int Attempts, DateTimeOffset CreatedAt, DateTimeOffset? SentAt);
 

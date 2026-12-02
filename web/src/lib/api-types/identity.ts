@@ -1257,6 +1257,152 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/identity/ops/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerMatch"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/identity/ops/customers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerProfile"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/identity/step-up": {
         parameters: {
             query?: never;
@@ -1742,6 +1888,61 @@ export type components = {
         ConfirmMpinRequest: {
             idempotencyKey: null | string;
             mpin: null | string;
+        };
+        CustomerDevice: {
+            /** Format: date-time */
+            coolingOffUntil: null | string;
+            deviceId: components["schemas"]["DeviceId"];
+            /** Format: date-time */
+            lastSeenAt: string;
+            name: string;
+            /** Format: date-time */
+            reportedAt: null | string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            /** Format: date-time */
+            simChangedAt: null | string;
+            status: components["schemas"]["DeviceStatus"];
+            /** Format: date-time */
+            trustedAt: string;
+        };
+        CustomerKyc: {
+            cnicMasked: string;
+            /** Format: date */
+            dateOfBirth: string;
+            fullName: string;
+            reference: string;
+            /** Format: date-time */
+            verifiedAt: string;
+        };
+        CustomerMatch: {
+            /** Format: date-time */
+            createdAt: string;
+            fullName: null | string;
+            kycTier: components["schemas"]["KycTier"];
+            matchedBy: string;
+            phoneNumber: string;
+            role: string;
+            status: components["schemas"]["UserStatus"];
+            userId: components["schemas"]["UserId"];
+        };
+        CustomerProfile: {
+            /** Format: date-time */
+            createdAt: string;
+            devices: components["schemas"]["CustomerDevice"][];
+            /** Format: int32 */
+            failedMpinAttempts: number;
+            kyc: null | components["schemas"]["CustomerKyc"];
+            kycTier: components["schemas"]["KycTier"];
+            /** Format: date-time */
+            lastLoginAt: null | string;
+            limits: null | components["schemas"]["LimitsSummary"];
+            /** Format: date-time */
+            lockedUntil: null | string;
+            phoneNumber: string;
+            role: string;
+            status: components["schemas"]["UserStatus"];
+            userId: components["schemas"]["UserId"];
         };
         DenyApprovalRequest: {
             thisWasntMe: boolean;

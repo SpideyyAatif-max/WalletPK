@@ -362,7 +362,7 @@ public sealed class ScenarioRunner(
     private static async Task InvariantsAsync(ScenarioContext context)
     {
         var staff = await context.StaffAsync();
-        var report = await context.Platform.SendAsync(staff, HttpMethod.Get, "/api/ledger/invariants", cancellationToken: context.Cancellation);
+        var report = await context.Platform.SendAsync(staff, HttpMethod.Get, "/api/ledger/invariants?trigger=simulation", cancellationToken: context.Cancellation);
         if (!report.Ok)
         {
             context.Check(Domain.Check.That("Ledger invariants checked", false, "the report", report.ToString()));

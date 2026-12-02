@@ -39,11 +39,13 @@ public sealed class LedgerMetrics
     }
 }
 
-/// <summary>Runs the invariant checker every 15 minutes (configurable) and raises a critical log on any failure.</summary>
+/// <summary>
+/// Runs the invariant checker every 15 minutes (configurable), keeps the run (M14.C6), raises a critical log on
+/// any failure and applies the history's retention.
+/// </summary>
 internal sealed partial class InvariantMonitorService(
     IServiceScopeFactory scopes,
     InvariantOptions options,
-    LedgerMetrics metrics,
     ILogger<InvariantMonitorService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -59,8 +61,9 @@ internal sealed partial class InvariantMonitorService(
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                var report = await scope.ServiceProvider.GetRequiredService<ILedgerInvariantChecker>().CheckAsync(stoppingToken);
-                metrics.Record(report);
+                var invariants = scope.ServiceProvider.GetRequiredService<InvariantService>();
+                var report = await invariants.RunAsync(InvariantTriggers.Scheduled, null, stoppingToken);
+                await invariants.PruneAsync(stoppingToken);
 
                 if (report.Healthy)
                 {
@@ -68,7 +71,7 @@ internal sealed partial class InvariantMonitorService(
                 }
                 else
                 {
-                    foreach (var failure in report.Failures)
+                    foreach (var failure in report.Checks.Where(check => !check.Passed))
                     {
                         LogViolation(logger, failure.Name, failure.Violations, failure.Detail);
                     }

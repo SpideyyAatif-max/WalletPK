@@ -14,6 +14,12 @@ internal sealed class InMemoryKycProfiles : IKycProfileRepository
     public Task<bool> ExistsByCnicLookupAsync(string cnicLookupHash, CancellationToken cancellationToken) =>
         Task.FromResult(All.Any(profile => profile.CnicLookupHash == cnicLookupHash));
 
+    public Task<KycProfile?> GetByCnicLookupAsync(string cnicLookupHash, CancellationToken cancellationToken) =>
+        Task.FromResult(All.FirstOrDefault(profile => profile.CnicLookupHash == cnicLookupHash));
+
+    public Task<IReadOnlyList<KycProfile>> SearchByNameAsync(string name, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<KycProfile>>([.. All.Where(profile => profile.FullName.Contains(name, StringComparison.OrdinalIgnoreCase)).Take(limit)]);
+
     public void Add(KycProfile profile) => All.Add(profile);
 }
 

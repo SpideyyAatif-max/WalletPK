@@ -62,4 +62,13 @@ public sealed class InvariantOptions
     public bool Enabled { get; set; } = true;
 
     public int IntervalMinutes { get; set; } = 15;
+
+    /// <summary>A plain GET /api/ledger/invariants reuses a run younger than this (0: always run).</summary>
+    public int ReuseSeconds { get; set; } = 10;
+
+    /// <summary>Runs are kept this long (M14.C6).</summary>
+    public int HistoryDays { get; set; } = 90;
+
+    /// <summary>Healthy runs asked for by staff are kept only this long: dashboards ask every few seconds.</summary>
+    public int OnDemandHistoryDays { get; set; } = 7;
 }

@@ -183,6 +183,45 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/ops/customers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerNotifications"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/read-all": {
         parameters: {
             query?: never;
@@ -351,6 +390,13 @@ export type paths = {
 export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
+        CustomerNotifications: {
+            deliveries: components["schemas"]["StaffDeliveryView"][];
+            notifications: components["schemas"]["NotificationView"][];
+            settings: null | components["schemas"]["NotificationSettings"];
+            /** Format: int32 */
+            unreadCount: number;
+        };
         NotificationPage: {
             items: components["schemas"]["NotificationView"][];
             nextBefore: null | string;
@@ -396,6 +442,23 @@ export type components = {
             sentAt: null | string;
             status: string;
             subject: null | string;
+            to: string;
+        };
+        StaffDeliveryView: {
+            /** Format: int32 */
+            attempts: number;
+            channel: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            lastError: null | string;
+            /** Format: uuid */
+            notificationId: string;
+            /** Format: date-time */
+            sentAt: null | string;
+            status: string;
+            template: string;
             to: string;
         };
         UnreadCount: {

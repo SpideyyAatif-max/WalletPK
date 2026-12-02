@@ -11,6 +11,44 @@
     }
   ],
   "paths": {
+    "/api/notifications/ops/customers/{userId}": {
+      "get": {
+        "tags": [
+          "Customer 360"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerNotifications"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notifications": {
       "get": {
         "tags": [
@@ -306,6 +344,43 @@
   },
   "components": {
     "schemas": {
+      "CustomerNotifications": {
+        "required": [
+          "notifications",
+          "unreadCount",
+          "deliveries",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationView"
+            }
+          },
+          "unreadCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffDeliveryView"
+            }
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NotificationSettings"
+              }
+            ]
+          }
+        }
+      },
       "NotificationPage": {
         "required": [
           "items",
@@ -491,6 +566,64 @@
           }
         }
       },
+      "StaffDeliveryView": {
+        "required": [
+          "id",
+          "notificationId",
+          "channel",
+          "to",
+          "template",
+          "status",
+          "attempts",
+          "createdAt",
+          "sentAt",
+          "lastError"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "UnreadCount": {
         "required": [
           "count"
@@ -554,6 +687,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "Customer 360"
+    },
     {
       "name": "Notifications"
     },

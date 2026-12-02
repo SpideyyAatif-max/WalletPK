@@ -216,6 +216,8 @@ public static class LedgerInfrastructureExtensions
         services.AddScoped<ILedgerInvariantChecker, LedgerInvariantChecker>();
         services.AddMetrics();
         services.AddSingleton<LedgerMetrics>();
+        services.AddScoped<IInvariantHistory, InvariantHistoryStore>();
+        services.AddScoped<InvariantService>();
 
         // ---- Background: hold expiry sweeper, idempotency cleanup, audit sealer, invariant monitor ----
         services.AddHostedService<LedgerMaintenanceService>();

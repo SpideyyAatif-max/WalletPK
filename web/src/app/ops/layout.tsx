@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeft, FileBarChart, FlaskConical, Inbox, ListTree, Loader2, LogOut, Scale, ShieldAlert, ShieldCheck, SlidersHorizontal, Workflow } from "lucide-react";
+import { Activity, ArrowLeft, BookCheck, FileBarChart, FlaskConical, Inbox, ListTree, Loader2, LogOut, Scale, ShieldAlert, ShieldCheck, SlidersHorizontal, UserSearch, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -14,9 +14,11 @@ import { cn } from "@/lib/utils";
 
 const sections = [
   { href: "/ops", label: "Live dashboard", icon: Activity, compliance: false },
+  { href: "/ops/customers", label: "Customers", icon: UserSearch, compliance: false },
   { href: "/ops/sagas", label: "Saga explorer", icon: Workflow, compliance: false },
   { href: "/ops/dead-letters", label: "Dead letters", icon: Inbox, compliance: false },
   { href: "/ops/recon", label: "Reconciliation", icon: Scale, compliance: false },
+  { href: "/ops/invariants", label: "Invariant history", icon: BookCheck, compliance: false },
   { href: "/ops/reports", label: "Reports", icon: FileBarChart, compliance: false },
   { href: "/ops/audit", label: "Audit log", icon: ShieldCheck, compliance: false },
   { href: "/ops/fraud", label: "Fraud alerts", icon: ShieldAlert, compliance: true },

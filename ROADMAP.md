@@ -337,8 +337,8 @@ extra check must prove something the fraudster does not have: the customer's old
 - [x] M14.C2 Saga explorer with trace links
 - [x] M14.C3 DLQ console (bills and top-ups: replay, refund, confirm)
 - [x] M14.C4 Fraud queue, cases, rule editor
-- [ ] M14.C5 Customer 360
-- [ ] M14.C6 Reconciliation and invariant history (reconciliation, reports and the audit viewer are done with M12; a stored history of invariant runs is still to come)
+- [x] M14.C5 Customer 360 (search by number, CNIC blind index, name or ID; Identity, Ledger, Sagas, Fraud, Notifications on one page; every view logged)
+- [x] M14.C6 Reconciliation and invariant history (reconciliation, reports and the audit viewer with M12; every invariant run kept, /ops/invariants)
 - [x] M14.C7 Audit log viewer (delivered with M12.6)
 
 **M14.D Simulation Control Center (/sim)**

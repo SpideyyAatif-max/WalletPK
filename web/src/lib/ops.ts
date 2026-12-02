@@ -18,7 +18,10 @@ export type FraudAlert = FraudApi["schemas"]["FraudAlert"];
 export type FraudCase = FraudApi["schemas"]["FraudCase"];
 export type CaseView = FraudApi["schemas"]["CaseView"];
 export type FraudRule = FraudApi["schemas"]["RuleView"];
-export type InvariantReport = LedgerApi["schemas"]["InvariantReport"];
+/** A kept run of the Ledger's invariant checker (M14.C6); the same shape as the checker's report, plus why it ran. */
+export type InvariantReport = LedgerApi["schemas"]["InvariantRun"];
+export type InvariantRunSummary = LedgerApi["schemas"]["InvariantRunSummary"];
+export type InvariantHistoryPage = LedgerApi["schemas"]["InvariantHistoryPage"];
 
 /** Services that run Sagas, by their gateway prefix. */
 export const sagaServices = [
@@ -31,6 +34,7 @@ export const sagaServices = [
 export type SagaService = (typeof sagaServices)[number]["id"];
 
 export type SagaFilter = {
+  failuresOnly?: boolean;
   type?: string;
   state?: string;
   active?: boolean;
@@ -73,7 +77,13 @@ export const opsApi = {
   confirmTopUp: (id: string, telcoReference: string) =>
     api<unknown>(`/api/topups/ops/${id}/confirm`, { method: "POST", body: { telcoReference } }),
 
+  /** The latest run if it is a few seconds old, otherwise a new one (dashboards). */
   invariants: () => api<InvariantReport>("/api/ledger/invariants"),
+  /** "Check now": always a new run. */
+  checkInvariantsNow: () => api<InvariantReport>("/api/ledger/invariants?fresh=true"),
+  invariantHistory: (filter: { before?: string; failuresOnly?: boolean; limit?: number } = {}) =>
+    api<InvariantHistoryPage>(`/api/ledger/invariants/history${sagaQuery({ before: filter.before, limit: filter.limit ?? 100, ...(filter.failuresOnly ? { failuresOnly: true } : {}) } as SagaFilter)}`),
+  invariantRun: (id: string) => api<InvariantReport>(`/api/ledger/invariants/history/${id}`),
 
   alerts: (filter: { userId?: string; severity?: string } = {}) => api<FraudAlert[]>(`/api/fraud/alerts${sagaQuery({ ...filter, limit: 100 })}`),
   account: (userId: string) => api<FraudAccount>(`/api/fraud/accounts/${userId}`),
@@ -114,6 +124,8 @@ export const opsKeys = {
   billDeadLetters: ["ops", "dead-letters", "bills"] as const,
   topUpDeadLetters: ["ops", "dead-letters", "topups"] as const,
   invariants: ["ops", "invariants"] as const,
+  invariantHistory: (filter: object) => ["ops", "invariants", "history", filter] as const,
+  invariantRun: (id: string) => ["ops", "invariants", "run", id] as const,
   alerts: (filter: object) => ["ops", "fraud", "alerts", filter] as const,
   account: (userId: string) => ["ops", "fraud", "account", userId] as const,
   cases: (status: string) => ["ops", "fraud", "cases", status] as const,

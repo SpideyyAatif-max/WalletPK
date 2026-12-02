@@ -27,6 +27,7 @@ using WalletPK.Messaging.Kafka;
 using WalletPK.Messaging.Serialization;
 using WalletPK.Persistence;
 using WalletPK.Persistence.Outbox;
+using WalletPK.Web.Authentication;
 using WalletPK.Web.Health;
 using WalletPK.Web.Identity;
 
@@ -157,6 +158,7 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<RefreshSessionHandler>();
         services.AddScoped<LogoutHandler>();
         services.AddScoped<GetProfileHandler>();
+        services.AddScoped<CustomerLookup>();
         services.AddScoped<ListDevicesHandler>();
         services.AddScoped<RevokeDeviceHandler>();
         services.AddScoped<PaymentStepUpHandler>();
@@ -205,7 +207,8 @@ public static class IdentityInfrastructureExtensions
                 };
             });
 
-        services.AddAuthorization();
+        // The staff policies (ops, compliance, finance, admin) for Customer 360 (M14.C5), as the other services have them.
+        services.AddAuthorizationBuilder().AddWalletPkPolicies();
     }
 
     /// <summary>NADRA: the in-process stand-in by default, or the mock provider over HTTP (Nadra:Mode = Http, M5.5).</summary>

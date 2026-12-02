@@ -32,6 +32,7 @@ await app.MigrateDatabaseIfConfiguredAsync();
 
 app.MapWalletEndpoints();
 app.MapLedgerOperationsEndpoints();
+app.MapCustomerOpsEndpoints();
 app.MapDevToolsEndpoints();
 
 await app.RunAsync();

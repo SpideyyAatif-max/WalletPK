@@ -53,6 +53,46 @@ public class NotificationTests(NotificationsFactory factory)
     }
 
     [Fact]
+    public async Task Staff_see_what_a_customer_was_told_and_how_it_reached_them_and_customers_cannot_look()
+    {
+        var customer = await factory.CustomerAsync();
+        var other = await factory.CustomerAsync();
+        using (var customerClient = factory.ClientFor(customer.Id))
+        {
+            await customerClient.PutAsJsonAsync(new Uri("/api/notifications/settings", UriKind.Relative), new { language = "ur" }, Cancel);
+        }
+
+        await factory.PublishAsync(Entry(customer, 1, "Credit", 40_000, 40_000, counterparty: other.Phone));
+        using var ops = factory.ClientFor(Guid.NewGuid(), role: "ops");
+
+        var view = await WaitAsync(
+            async () =>
+            {
+                using var response = await ops.GetAsync(new Uri($"/api/notifications/ops/customers/{customer.Id}?limit=10", UriKind.Relative), Cancel);
+                response.StatusCode.ShouldBe(HttpStatusCode.OK);
+                return await response.JsonAsync();
+            },
+            json => json.GetProperty("deliveries").EnumerateArray().Any(delivery => delivery.GetProperty("template").GetString() == "money_received" && delivery.GetProperty("status").GetString() == "Sent"),
+            "the payment SMS sent");
+
+        view.GetProperty("notifications").EnumerateArray().First().GetProperty("title").GetString().ShouldBe("Money received", "staff read it in English whatever the customer chose");
+        view.GetProperty("unreadCount").GetInt32().ShouldBe(2);
+        view.GetProperty("settings").GetProperty("language").GetString().ShouldBe("ur");
+        var sms = view.GetProperty("deliveries").EnumerateArray().First(delivery => delivery.GetProperty("template").GetString() == "money_received");
+        sms.GetProperty("channel").GetString().ShouldBe("Sms");
+        sms.GetProperty("to").GetString().ShouldBe(customer.Phone);
+        sms.GetProperty("attempts").GetInt32().ShouldBe(1);
+
+        using var stranger = await ops.GetAsync(new Uri($"/api/notifications/ops/customers/{Guid.NewGuid()}", UriKind.Relative), Cancel);
+        var nobody = await stranger.JsonAsync();
+        nobody.GetProperty("notifications").GetArrayLength().ShouldBe(0);
+        nobody.GetProperty("settings").ValueKind.ShouldBe(JsonValueKind.Null, "looking does not create a recipient");
+
+        using var otherClient = factory.ClientFor(other.Id);
+        (await otherClient.GetAsync(new Uri($"/api/notifications/ops/customers/{customer.Id}", UriKind.Relative), Cancel)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Choosing_Urdu_rewrites_the_notification_centre_and_later_texts_come_in_Urdu()
     {
         var customer = await factory.CustomerAsync();

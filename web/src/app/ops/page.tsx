@@ -8,8 +8,6 @@ import { PageHeader, SeverityBadge, StatTile, When } from "@/components/ops/ui";
 import { Alert, Card } from "@/components/ui/card";
 import { grafanaUrl, jaegerUrl } from "@/lib/config";
 import { opsApi, opsKeys, sagaServices, summarizeCounts, type SagaStateCount } from "@/lib/ops";
-import { isCompliance } from "@/lib/roles";
-import { useSession } from "@/lib/session";
 import { useOpsHub } from "@/lib/use-ops-hub";
 
 /**
@@ -17,7 +15,6 @@ import { useOpsHub } from "@/lib/use-ops-hub";
  * waiting for a person, whether the Ledger's books balance, and the live feed from /hubs/ops.
  */
 export default function OpsDashboard() {
-  const { user } = useSession();
   const { state, events } = useOpsHub();
   const counts = useQueries({
     queries: sagaServices.map((service) => ({
@@ -56,12 +53,14 @@ export default function OpsDashboard() {
         <StatTile label="Running Sagas" value={totals.running} hint="Payments in progress, all services" />
         <StatTile label="Waiting for a person" value={waiting} tone={waiting > 0 ? "warn" : "good"} hint="Dead-lettered bills and top-ups" />
         <StatTile label="Failed (24 h)" value={totals.failed} tone={totals.failed > 0 ? "warn" : "neutral"} hint={`of ${totals.finished} finished`} />
-        <StatTile
-          label="Ledger books"
-          value={invariants.data ? (invariants.data.healthy ? "Balanced" : "Check!") : "…"}
-          tone={invariants.data ? (invariants.data.healthy ? "good" : "bad") : "neutral"}
-          hint={invariants.data ? `Checked ${new Date(invariants.data.checkedAt).toLocaleTimeString()}` : undefined}
-        />
+        <Link href="/ops/invariants" className="rounded-2xl transition-shadow hover:shadow-md" title="Invariant history">
+          <StatTile
+            label="Ledger books"
+            value={invariants.data ? (invariants.data.healthy ? "Balanced" : "Check!") : "…"}
+            tone={invariants.data ? (invariants.data.healthy ? "good" : "bad") : "neutral"}
+            hint={invariants.data ? `Checked ${new Date(invariants.data.checkedAt).toLocaleTimeString()}` : undefined}
+          />
+        </Link>
       </div>
 
       {failedCount?.error && <Alert>{failedCount.error.message}</Alert>}
@@ -87,7 +86,7 @@ export default function OpsDashboard() {
                       {event.userId && (
                         <>
                           {" · "}
-                          <Link href={isCompliance(user) ? `/ops/fraud?userId=${event.userId}` : `/ops/sagas?userId=${event.userId}`} className="font-medium text-brand-700 hover:underline">
+                          <Link href={`/ops/customers/${event.userId}`} className="font-medium text-brand-700 hover:underline">
                             user {event.userId.slice(0, 8)}…
                           </Link>
                         </>

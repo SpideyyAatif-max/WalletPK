@@ -1113,6 +1113,64 @@ namespace WalletPK.Ledger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WalletPK.Ledger.Infrastructure.Invariants.InvariantRunRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CheckCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("check_count");
+
+                    b.Property<DateTimeOffset>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<string>("Checks")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("checks");
+
+                    b.Property<long>("DurationMilliseconds")
+                        .HasColumnType("bigint")
+                        .HasColumnName("duration_milliseconds");
+
+                    b.PrimitiveCollection<string[]>("Failed")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("failed");
+
+                    b.Property<bool>("Healthy")
+                        .HasColumnType("boolean")
+                        .HasColumnName("healthy");
+
+                    b.Property<string>("RequestedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("requested_by");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("trigger");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invariant_runs");
+
+                    b.HasIndex(new[] { "CheckedAt" }, "ix_invariant_runs_checked_at")
+                        .IsDescending()
+                        .HasDatabaseName("ix_invariant_runs_checked_at");
+
+                    b.HasIndex(new[] { "CheckedAt" }, "ix_invariant_runs_violations")
+                        .IsDescending()
+                        .HasDatabaseName("ix_invariant_runs_violations")
+                        .HasFilter("NOT healthy");
+
+                    b.ToTable("invariant_runs", (string)null);
+                });
+
             modelBuilder.Entity("WalletPK.Ledger.Infrastructure.Persistence.TransferRejectionRecord", b =>
                 {
                     b.Property<Guid>("TransactionId")
