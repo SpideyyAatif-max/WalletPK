@@ -145,7 +145,7 @@ services:
     networks: [walletpk]
 
   kafka-ui:
-    image: kafbat/kafka-ui:v1.5.0
+    image: kafbat/kafka-ui:v1.5.1
     container_name: walletpk-kafka-ui
     <<: [*restart, *logging]
     depends_on:
